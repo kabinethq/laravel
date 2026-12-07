@@ -7,6 +7,20 @@ return [
     // The host the panel is served on, such as env('KABINET_DOMAIN') = 'admin.example.com'; null: any.
     'domain' => null,
 
+    // Where the panel's pages are on that host, such as '/admin'; null: its root. With neither a domain nor a path
+    // the prebuilt panel isn't served (it would take the whole site).
+    'path' => null,
+
+    // The prebuilt panel: 'local' serves it from public/vendor/kabinet (`php artisan kabinet:install` downloads it;
+    // until then from a CDN), 'cdn' from cdn.jsdelivr.net, false not at all (the app builds its own frontend).
+    'frontend' => 'local',
+
+    // Which @kabinet/vue release: exact ('0.2.1') or a range ('^0.2.1'); null: the one this package speaks with.
+    'version' => null,
+
+    // More runtime plugins for the prebuilt panel: folders with a plugin.json, such as '/plugins/tabs/'.
+    'plugins' => [],
+
     // The look the panel opens in (`system`, `light`, `dark`), and whether users may switch it; the visual
     // theme it opens in (a frontend theme plugin's name, `null`: the panel's default), and whether users may pick another.
     'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false],

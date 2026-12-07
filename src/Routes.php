@@ -5,6 +5,7 @@ namespace Kabinet\Laravel;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Kabinet\Backend;
@@ -20,6 +21,27 @@ final class Routes
     {
         Route::prefix(Backend::prefix())->group(self::api(...));
         self::realtime();
+    }
+
+    /**
+     * The prebuilt panel's pages (`Frontend`): every GET under `kabinet.path` on `kabinet.domain`, the API aside.
+     * With neither, the panel would take the app's whole site: it isn't served, and the log says why. A page, not
+     * the API: no protocol check, no session.
+     */
+    public static function frontend(): void
+    {
+        if (config('kabinet.frontend', 'local') === false) {
+            return;
+        }
+        $path = trim((string) config('kabinet.path'), '/');
+        if ($path === '' && config('kabinet.domain') === null) {
+            Log::warning('kabinet: the prebuilt panel is not served. Give it a host (kabinet.domain) or a path (kabinet.path), or set kabinet.frontend to false.');
+
+            return;
+        }
+        $api = preg_quote(trim(Backend::prefix(), '/'), '#');
+        $route = Route::get($path === '' ? '/{page?}' : "/{$path}/{page?}", Frontend::class);
+        $path === '' ? $route->where('page', "(?!{$api}(/|\$)).*") : $route->where('page', '.*');
     }
 
     private static function api(): void

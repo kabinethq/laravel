@@ -43,12 +43,15 @@ php artisan migrate
 
 `kabinet:install` creates:
 
-- `config/kabinet.php`, with the API prefix and the theme.
+- `config/kabinet.php`, with the API prefix, where the panel opens and the theme.
 - `app/Providers/KabinetServiceProvider.php`, which defines the panel. The command also registers it, in
   `bootstrap/providers.php` (Laravel 11+) or in `config/app.php` (Laravel 9 and 10).
 - An empty `app/Kabinet` directory for your resources and pages.
+- The prebuilt panel in `public/vendor/kabinet`, downloaded from npm and checked against the registry's hash
+  ([Frontend](#frontend)).
 
-If a file already exists, the command leaves it alone.
+If a file already exists, the command leaves it alone. After updating the package, run it again: it downloads the
+panel that release speaks with, or the newest one `version` allows.
 
 `migrate` adds the panel's tables, all named `kabinet_*`: `kabinet_runs` and `kabinet_run_outcomes` (queued
 actions), `kabinet_notifications` and `kabinet_uploads`; plugins may add theirs. Your own tables, `notifications`
@@ -86,7 +89,7 @@ panel needs a policy for every model. The generated one lets panel users read an
 `scope()` method narrows lists to what `view` allows. If the policy already exists, the command only reminds you
 that it needs a `scope()` method.
 
-Last, mount the [frontend](/guide/frontend).
+Last, say where the panel opens: `path` or `domain` in `config/kabinet.php` ([Frontend](#frontend)).
 
 ## What the package does
 
@@ -136,6 +139,35 @@ The session cookie must reach that host: with the frontend on another subdomain,
 
 The client names the protocol it speaks in the `X-Kabinet-Protocol` header (`1.0`); a client of another major
 version gets a 426 before anything else.
+
+### Frontend
+
+The package serves a prebuilt panel (`@kabinet/vue`'s `dist`, with the Ukrainian language pack and the Ledger
+theme) on a path or a host of its own:
+
+```php
+// config/kabinet.php
+return [
+    'path' => '/admin',                     // https://example.com/admin
+    // or 'domain' => env('KABINET_DOMAIN'), // https://admin.example.com; both together work too
+];
+```
+
+Every page there is a small HTML page that loads the panel and tells it the API prefix and its own path, so
+changing either needs no rebuild. With neither `path` nor `domain` the panel would take the whole site: it is not
+served, and the log says so.
+
+| `frontend` | The panel's files |
+| --- | --- |
+| `'local'` (default) | `public/vendor/kabinet`, from `kabinet:install`; until then the CDN's |
+| `'cdn'` | cdn.jsdelivr.net |
+| `false` | not served: your own build ([frontend](/guide/frontend)), with your components and themes |
+
+`version` picks the `@kabinet/vue` release: exact (`'0.2.1'`) or a range (`'^0.2.1'`). By default it is the range
+this package speaks with. The CDN serves a range's newest release; `kabinet:install` downloads it, and running it
+again after a new release fetches that one.
+
+`plugins` adds runtime plugins (`['/plugins/tabs/']`: folders with a `plugin.json`); they need no rebuild either.
 
 ### Theme
 

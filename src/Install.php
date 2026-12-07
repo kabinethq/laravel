@@ -3,14 +3,22 @@
 namespace Kabinet\Laravel;
 
 use Illuminate\Console\Command;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use PharData;
+use Throwable;
 
-/** `php artisan kabinet:install`: the app's config and panel provider, registered; then `migrate`. */
+/**
+ * `php artisan kabinet:install`: the app's config and panel provider, registered, and the prebuilt panel in
+ * `public/vendor/kabinet`; then `migrate`. Run again after an update: it fetches that release's panel.
+ */
 final class Install extends Command
 {
     protected $signature = 'kabinet:install';
 
-    protected $description = 'Set up kabinet: config/kabinet.php and the panel\'s service provider';
+    protected $description = 'Set up kabinet: config/kabinet.php, the panel\'s service provider and the prebuilt panel';
 
     public function handle(): int
     {
@@ -28,15 +36,56 @@ final class Install extends Command
         if ($provider) {
             $this->register($namespace.'Providers\\KabinetServiceProvider');
         }
+        $this->frontend();
 
         $this->newLine();
         $this->line('  Next:');
         $this->line('  1. Add your email to <comment>allow()</comment> in app/Providers/KabinetServiceProvider.php.');
         $this->line('  2. <comment>php artisan migrate</comment>');
         $this->line('  3. <comment>php artisan kabinet:resource Post</comment>');
-        $this->line('  4. Mount the frontend: https://kabinethq.com/guide/frontend');
+        $this->line('  4. Set <comment>domain</comment> or <comment>path</comment> in config/kabinet.php: the panel opens there.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The prebuilt panel into `public/vendor/kabinet`: the release `kabinet.version` names (a range resolves to its
+     * newest), `@kabinet/vue`'s npm tarball checked against the registry's hash. Without it the panel still loads,
+     * from a CDN.
+     */
+    private function frontend(): void
+    {
+        if (config('kabinet.frontend', 'local') !== 'local') {
+            return;
+        }
+        $temporary = sys_get_temp_dir().'/kabinet-'.Str::random(8);
+        $files = new Filesystem;
+        try {
+            $version = Http::get('https://data.jsdelivr.com/v1/packages/npm/@kabinet/vue/resolved', ['specifier' => Frontend::version()])
+                ->throw()->json('version') ?? throw new \RuntimeException('no release matches '.Frontend::version());
+            if (Frontend::downloaded() === $version) {
+                return;
+            }
+            $dist = Http::get("https://registry.npmjs.org/@kabinet/vue/{$version}")->throw()->json('dist');
+            $tarball = Http::get($dist['tarball'])->throw()->body();
+            [$algorithm, $hash] = explode('-', $dist['integrity'], 2);
+            if (! hash_equals($hash, base64_encode(hash($algorithm, $tarball, true)))) {
+                throw new \RuntimeException('the download does not match the registry\'s hash');
+            }
+            $files->ensureDirectoryExists($temporary);
+            file_put_contents("{$temporary}/vue.tgz", $tarball);
+            (new PharData("{$temporary}/vue.tgz"))->extractTo($temporary);
+            file_put_contents("{$temporary}/package/dist/.version", $version);
+            $target = public_path(Frontend::DIRECTORY);
+            $files->deleteDirectory($target);
+            $files->ensureDirectoryExists(dirname($target));
+            $files->moveDirectory("{$temporary}/package/dist", $target);
+            $this->components->info("Downloaded the panel {$version} to public/".Frontend::DIRECTORY.'.');
+        } catch (Throwable $e) {
+            $this->components->warn("The panel was not downloaded ({$e->getMessage()}): it loads from a CDN until you run kabinet:install again.");
+        } finally {
+            $files->deleteDirectory($temporary);
+        }
     }
 
     /** The model of the `kabinet` guard's users: the app's own (`App\Models\User` by default), or the panel's. */

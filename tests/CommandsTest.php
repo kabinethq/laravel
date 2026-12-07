@@ -3,6 +3,9 @@
 namespace Kabinet\Laravel\Tests;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Http;
+use Kabinet\Laravel\Frontend;
+use PharData;
 
 /** `kabinet:install`, `kabinet:resource` and `kabinet:page`, run in Testbench's app skeleton, put back after. */
 final class CommandsTest extends TestCase
@@ -23,7 +26,15 @@ final class CommandsTest extends TestCase
             $contents === null ? @unlink($path) : file_put_contents($path, $contents);
         }
         (new Filesystem)->deleteDirectory(app_path('Kabinet'));
+        (new Filesystem)->deleteDirectory(public_path(Frontend::DIRECTORY));
         parent::tearDown();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The registry is never asked for real: unfaked, a download fails.
+        Http::preventStrayRequests();
     }
 
     public function test_install_writes_the_config_and_a_provider_and_registers_it(): void
@@ -33,7 +44,7 @@ final class CommandsTest extends TestCase
 
         $this->artisan('kabinet:install')->assertSuccessful();
 
-        $this->assertSame(['prefix' => '/kabinet', 'domain' => null, 'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false]], require config_path('kabinet.php'));
+        $this->assertSame(['prefix' => '/kabinet', 'domain' => null, 'path' => null, 'frontend' => 'local', 'version' => null, 'plugins' => [], 'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false]], require config_path('kabinet.php'));
         $provider = file_get_contents(app_path('Providers/KabinetServiceProvider.php'));
         $this->assertStringContainsString("->discover(app_path('Kabinet'), 'App\\Kabinet')", $provider);
         $this->assertStringContainsString('->allow(fn (User $user) => in_array($user->email, [', $provider);
@@ -42,6 +53,56 @@ final class CommandsTest extends TestCase
         $registry = file_exists($providers) ? file_get_contents($providers) : file_get_contents(config_path('app.php'));
         $this->assertStringContainsString('App\\Providers\\KabinetServiceProvider::class', $registry);
         $this->assertDirectoryExists(app_path('Kabinet'));
+    }
+
+    public function test_install_downloads_the_prebuilt_panel_checked_against_the_registry(): void
+    {
+        $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), base_path('bootstrap/providers.php'), config_path('app.php'));
+        $tarball = $this->tarball(['package/dist/kabinet.js' => 'panel', 'package/src/index.ts' => '']);
+        $integrity = 'sha512-'.base64_encode(hash('sha512', $tarball, true));
+        Http::fake([
+            'data.jsdelivr.com/*' => ['version' => '0.2.7'],
+            'registry.npmjs.org/@kabinet/vue/0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => $integrity]],
+            'registry.npmjs.org/vue.tgz' => $tarball,
+        ]);
+
+        $this->artisan('kabinet:install')->expectsOutputToContain('Downloaded the panel 0.2.7')->assertSuccessful();
+
+        $this->assertSame('panel', file_get_contents(public_path(Frontend::DIRECTORY.'/kabinet.js')));
+        $this->assertSame('0.2.7', Frontend::downloaded());
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'specifier='.rawurlencode('^'.Frontend::VERSION)));
+        // Run again: that release is there already.
+        $this->artisan('kabinet:install')->doesntExpectOutputToContain('Downloaded')->assertSuccessful();
+    }
+
+    public function test_a_download_that_does_not_match_its_hash_is_left_out(): void
+    {
+        $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), base_path('bootstrap/providers.php'), config_path('app.php'));
+        Http::fake([
+            'data.jsdelivr.com/*' => ['version' => '0.2.7'],
+            'registry.npmjs.org/@kabinet/vue/0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => 'sha512-AAAA']],
+            'registry.npmjs.org/vue.tgz' => $this->tarball(['package/dist/kabinet.js' => 'evil']),
+        ]);
+
+        $this->artisan('kabinet:install')->expectsOutputToContain('loads from a CDN')->assertSuccessful();
+
+        $this->assertNull(Frontend::downloaded());
+    }
+
+    /** @param array<string, string> $files */
+    private function tarball(array $files): string
+    {
+        $tar = sys_get_temp_dir().'/kabinet-test-'.uniqid().'.tar';
+        $archive = new PharData($tar);
+        foreach ($files as $name => $contents) {
+            $archive->addFromString($name, $contents);
+        }
+        $archive->compress(\Phar::GZ);
+        $gz = file_get_contents("{$tar}.gz");
+        @unlink($tar);
+        @unlink("{$tar}.gz");
+
+        return $gz;
     }
 
     public function test_install_leaves_the_apps_own_files_alone(): void
