@@ -177,7 +177,6 @@ connection token with `secret` and derives the WebSocket URL from `url`. Centrif
 
 ::: warning Current limits
 - The panel lives on the same origin as the frontend.
-- The panel's routes are closures, so `php artisan route:cache` does not work.
 :::
 
 ## Running the demo
