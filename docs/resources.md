@@ -413,3 +413,44 @@ The list is the other resource's own: its scope, its policies. `recordFilter` st
 isn't a relation.
 
 For two tables side by side, where picking a row in one filters the other, see [Pages](./pages).
+
+## Extending from another module
+
+In a modular app, one module owns a resource and others add to it: a sales module adds a field to the managers
+of a dealers module, without the dealers module knowing about sales. The owner adds nothing; each other module
+calls `Kabinet::extend()` from its service provider:
+
+```php
+use Kabinet\Extension;
+use Kabinet\Kabinet;
+
+// in the sales module's service provider, register()
+$this->app->extend(Kabinet::class, fn (Kabinet $kabinet) => $kabinet->extend(ManagerResource::class,
+    fn (Extension $e) => $e
+        ->fields(TextInput::make('phone_ext')->label(__('Phone extension')))
+        ->columns(TextColumn::make('phone_ext')->label(__('Phone extension')))
+        ->filters(SelectFilter::make('team')->options(Team::class))
+        ->actions(Action::record('call', fn (Manager $manager) => Telephony::call($manager)))));
+```
+
+What a module adds goes after the resource's own fields, columns, filters and actions, in the order the
+modules registered. To put it somewhere else, the resource places it itself:
+
+```php
+public function form(): Form
+{
+    return Form::make([TextInput::make('name'), ...$this->extensionFields(), TextInput::make('notes')]);
+}
+
+public function table(): Table
+{
+    return Table::make()->columns([TextColumn::make('name'), ...$this->extensionColumns()])
+        ->filters([...$this->extensionFilters()]);
+}
+```
+
+- **Any order.** A module may extend a resource before it is registered, or one that never is (its module is off).
+- **Same access.** Added fields, columns and actions pass the same checks as the resource's own: `visible()`,
+  the policy, `authorize()`.
+- **Clashes fail the boot.** A key the resource or another module already uses is an error that names the class
+  that called `extend`.

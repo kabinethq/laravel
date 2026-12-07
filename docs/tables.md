@@ -43,6 +43,7 @@ public function table(): Table
 | --- | --- |
 | `columns(array $columns)` | adds columns, in display order; call it again to add more |
 | `filters(array $filters)` | adds filters, in display order |
+| `defaultSort(string $column, string $direction = 'asc')` | the order when the client asks for none; see [Sorting](#sorting) |
 | `perPage(int $perPage)` | the page size when the client asks for none: 1 to 100, default `10` |
 | `perPageOptions(array $sizes)` | the page sizes the UI offers; must include `perPage` |
 | `refresh(int $seconds)` | the client reloads the page it shows every N seconds while it is on screen |
@@ -345,6 +346,23 @@ NumberColumn::make('orders')->label('Orders')
 ```
 
 The direction reaches your closure only as one of those two words.
+
+### Default sort
+
+Without `sort`, rows come in key order. `defaultSort` picks another order; the column must be `sortable()`,
+or the panel fails at boot. A client's `sort` still wins.
+
+```php
+Table::make()
+    ->columns([
+        TextColumn::make('id')->label('ID')->sortable(),
+        TextColumn::make('number')->label('Number')->sortable(),
+    ])
+    ->defaultSort('id', 'desc');
+```
+
+The UI marks that column as sorted. A column named after the model's key (`id` here) shows the key, so the
+UI drops its own `#` column.
 
 ## Paging
 

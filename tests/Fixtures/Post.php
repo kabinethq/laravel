@@ -11,7 +11,7 @@ final class Post extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['user_id' => 'integer'];
+    protected $casts = ['user_id' => 'integer', 'options' => 'array'];
 
     public function notes(): MorphMany
     {

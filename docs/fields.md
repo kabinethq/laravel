@@ -28,6 +28,12 @@ public function form(): Form
 
 All field classes are in the `Kabinet\Form` namespace. The order of the list is the order on screen.
 
+### A key inside a JSON column
+
+A field or column may edit one key of a JSON column: `TextInput::make('options->sip')`. The model casts the
+column (`'options' => 'array'`); Eloquent writes only that key and keeps the rest. Columns sort and search by it
+as by any column. Deeper keys chain: `options->phone->ext`.
+
 ## Shared options
 
 Every field has these methods.
@@ -93,6 +99,13 @@ what the code is written in, as a hint for highlighting.
 
 ```php
 CodeEditor::make('integration')->label('Integration settings')->language('json'),
+```
+
+`json()` edits a whole JSON column (cast to `array`) as JSON text: the editor shows the value formatted, what is
+typed must be valid JSON, and it is stored decoded. An empty editor stores null.
+
+```php
+CodeEditor::make('options')->label('Options')->json(),
 ```
 
 ## NumberInput

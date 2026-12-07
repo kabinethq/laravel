@@ -32,6 +32,7 @@ return new class extends Migration
             $table->string('title');
             $table->string('status');
             $table->string('attachment')->nullable();
+            $table->json('options')->nullable();
         });
 
         Schema::create('notes', function (Blueprint $table) {
