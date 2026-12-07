@@ -13,7 +13,7 @@ use Kabinet\Backend;
 final class Frontend
 {
     /** The `@kabinet/vue` release this package's API speaks with. */
-    public const VERSION = '0.2.1';
+    public const VERSION = '0.2.2';
 
     /** Under `public/`: the downloaded panel, and in `.version` which release it is. */
     public const DIRECTORY = 'vendor/kabinet';

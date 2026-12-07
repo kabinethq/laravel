@@ -165,7 +165,8 @@ served, and the log says so.
 
 `version` picks the `@kabinet/vue` release: exact (`'0.2.1'`) or a range (`'^0.2.1'`). By default it is the range
 this package speaks with. The CDN serves a range's newest release; `kabinet:install` downloads it, and running it
-again after a new release fetches that one.
+again after a new release fetches that one. `kabinet:install --frontend` only downloads, writing no config or
+provider: for an app that builds its panel its own way, and for a deploy step.
 
 `plugins` adds runtime plugins (`['/plugins/tabs/']`: folders with a `plugin.json`); they need no rebuild either.
 

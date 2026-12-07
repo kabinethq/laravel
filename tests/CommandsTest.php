@@ -91,6 +91,29 @@ final class CommandsTest extends TestCase
         $this->artisan('kabinet:install')->doesntExpectOutputToContain('Downloaded')->assertSuccessful();
     }
 
+    public function test_install_frontend_only_downloads_the_panel(): void
+    {
+        $providers = base_path('bootstrap/providers.php');
+        $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), $providers, config_path('app.php'));
+        @unlink(config_path('kabinet.php'));
+        unset($this->app[Kabinet::class]);
+        $registry = file_exists($providers) ? file_get_contents($providers) : null;
+        $tarball = $this->tarball(['package/dist/kabinet.js' => 'panel']);
+        Http::fake([
+            'registry.npmjs.org/@kabinet/vue' => ['versions' => ['0.2.7' => ['dist' => [
+                'tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => 'sha512-'.base64_encode(hash('sha512', $tarball, true)),
+            ]]]],
+            'registry.npmjs.org/vue.tgz' => $tarball,
+        ]);
+
+        $this->artisan('kabinet:install --frontend')->expectsOutputToContain('Downloaded the panel 0.2.7')->assertSuccessful();
+
+        $this->assertSame('panel', file_get_contents(public_path(Frontend::DIRECTORY.'/kabinet.js')));
+        $this->assertFileDoesNotExist(config_path('kabinet.php'));
+        $this->assertFileDoesNotExist(app_path('Providers/KabinetServiceProvider.php'));
+        $this->assertSame($registry, file_exists($providers) ? file_get_contents($providers) : null);
+    }
+
     public function test_a_download_that_does_not_match_its_hash_is_left_out(): void
     {
         $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), base_path('bootstrap/providers.php'), config_path('app.php'));

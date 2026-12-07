@@ -14,15 +14,21 @@ use Throwable;
 /**
  * `php artisan kabinet:install`: the app's config and panel provider, registered, and the prebuilt panel in
  * `public/vendor/kabinet`; then `migrate`. Run again after an update: it fetches that release's panel.
+ * `--frontend` only fetches the panel, for an app that builds its panel and config its own way.
  */
 final class Install extends Command
 {
-    protected $signature = 'kabinet:install';
+    protected $signature = 'kabinet:install {--frontend : Only download the prebuilt panel; write no config or provider}';
 
     protected $description = 'Set up kabinet: config/kabinet.php, the panel\'s service provider and the prebuilt panel';
 
     public function handle(): int
     {
+        if ($this->option('frontend')) {
+            $this->frontend();
+
+            return self::SUCCESS;
+        }
         $this->write(config_path('kabinet.php'), $this->stub('config'));
         // An app that defines its panel already (a provider of its own, any name): only the rest is missing.
         if (! $this->laravel->bound(Kabinet::class)) {

@@ -37,8 +37,10 @@ Every field has these methods.
 | `make(string $key)` | Creates the field for the column (or the action value) `$key`. |
 | `label(string $label)` | The text shown next to the field and used in its error messages. |
 | `required()` | The value must be present and not blank. See [Validation](#validation). |
+| `rule(Closure\|Rule $rule)` | A check of your own, after the built-in ones. Checked on the server only. See [Your own rules](#your-own-rules). |
 | `unique(?string $model = null)` | No other row may hold this value. Checked on the server only. See [Validation](#validation). |
 | `readonly(Closure $readonly)` | Users for whom the closure returns `true` see the field but can't change it. See [Read-only fields](#read-only-fields). |
+| `createOnly()` | Writable on create, read-only once the record is saved. See [Read-only fields](#read-only-fields). |
 | `visible(Closure $visible)` | Users for whom the closure returns `false` don't get the field at all. See [Showing fields conditionally](#showing-fields-conditionally). |
 | `visibleWhen(array $expr)` | Shows the field only while an expression over the form's values holds. See [Showing fields conditionally](#showing-fields-conditionally). |
 | `default(mixed $value)` | The create form's starting value. See [Defaults](#defaults). |
@@ -59,6 +61,7 @@ TextInput::make('sku')->label('SKU')->required()->maxLength(32)->unique(),
 
 | Method | What it does |
 | --- | --- |
+| `minLength(int $min)` | At least `$min` characters, counted as multibyte characters. Also requires a string. |
 | `maxLength(int $max)` | At most `$max` characters, counted as multibyte characters. Also requires a string. |
 
 ## MarkdownEditor
@@ -398,6 +401,7 @@ The built-in rules:
 | Method | Rule | Message |
 | --- | --- | --- |
 | `required()` | present and not blank | The :attribute field is required. |
+| `minLength($min)` | a string of at least `$min` characters | The :attribute field must be at least `$min` characters. |
 | `maxLength($max)` | a string of at most `$max` characters | The :attribute field must not be greater than `$max` characters. |
 | `min($min)` | a number of at least `$min` | The :attribute field must be at least `$min`. |
 | `options(…)` | one of the options | The selected :attribute is invalid. |
@@ -420,6 +424,29 @@ required field must be sent. On update it is checked only when the request sends
 A field can be required without `required()`. On create, a column that is `NOT NULL` with no database
 default and no preset must come from the user, so the server requires it rather than fail the insert. A
 `sync()` rule may also make a field required.
+
+### Your own rules
+
+`rule()` adds a check the built-in ones don't cover. The closure gets the value and returns the error message,
+or `null` when the value passes:
+
+```php
+TextInput::make('slug')->label('Slug')->required()->rule(
+    fn (string $slug) => preg_match('/^[a-z0-9-]+$/', $slug) ? null : 'The :attribute may hold only a-z, 0-9 and -.',
+),
+```
+
+`Rules::of()` takes Laravel's own rules, as a string or an array, with Laravel's messages in the app's locale:
+
+```php
+use Kabinet\Laravel\Rules;
+
+TextInput::make('slug')->label('Slug')->rule(Rules::of('alpha_dash|min:3')),
+TextInput::make('url')->label('URL')->rule(Rules::of(['url', 'starts_with:https://'])),
+```
+
+These rules are not in the schema: the user sees them fail only on save. A blank value skips them, as it skips
+every rule except `required()`.
 
 ### Unique
 
@@ -496,9 +523,19 @@ user sees the field and its value but can't change it.
 NumberInput::make('price')->label('Price')->readonly(fn (User $user) => $user->role !== Role::Editor),
 ```
 
-The schema marks the field `readonly`, and the server ignores any input for it from that user, without
+The schema marks the field `editable: false`, and the server ignores any input for it from that user, without
 validating it. To make a field read-only depending on the form's values, use a `sync()` rule that returns
 `['readonly' => true]` (see [Resources](./resources#form)).
+
+`createOnly()` makes a field writable on create and read-only after, for a value chosen once, such as a short
+link's slug that links already handed out depend on:
+
+```php
+TextInput::make('slug')->label('Slug')->required()->createOnly(),
+```
+
+The schema marks the field `editable: "create"`, the edit form shows it read-only, and an update ignores its input
+without validating it. A table cell can't edit it: a column's `edit()` naming it fails at startup.
 
 ## Defaults
 
