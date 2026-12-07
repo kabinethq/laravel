@@ -282,6 +282,25 @@ that the relation is many-to-many.
 throws.
 :::
 
+## MorphToSelect
+
+A morph-to relation (`morphTo`): a record of one of several resources. The user picks the type, then a record of
+it, searched on the server as in a `RelationshipSelect`.
+
+```php
+MorphToSelect::make('referrer')->label('Referred by')
+    ->types([CustomerResource::class => 'name', SupplierResource::class => 'name']),
+```
+
+| Method | What it does |
+| --- | --- |
+| `types(array $types)` | The resources whose records it may name, each with the column people know a record by. |
+
+The value is `{ type, key }`: the resource's name and the record's key, or `null`. It is stored in the model's
+`{key}_type` and `{key}_id` columns, as `$table->nullableMorphs('referrer')` makes them; the type column holds the
+model's morph class, so a morph map works. When the types' keys differ (integers and UUIDs), make the id column a
+string. Each type's records are the ones its resource lists for the user: a record they can't see is invalid.
+
 ## Repeater
 
 A list of rows stored in one JSON column. Each row is edited by the repeater's own fields.

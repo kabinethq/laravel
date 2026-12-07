@@ -95,4 +95,9 @@ final class EloquentRelations implements Relations
     {
         return [$relation => fn (Relation $related) => $scope($related->getQuery())];
     }
+
+    public function morphType(string $model): string
+    {
+        return (new $model)->getMorphClass();
+    }
 }
