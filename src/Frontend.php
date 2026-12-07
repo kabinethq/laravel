@@ -24,6 +24,38 @@ final class Frontend
         return (string) (config('kabinet.version') ?? '^'.self::VERSION);
     }
 
+    /**
+     * The newest of `$versions` that `$range` allows: an exact release, `^1.2.3`, `~1.2.3`, `1` or `1.2`. Releases
+     * with a pre-release tag (`1.0.0-rc.1`) only when named exactly.
+     *
+     * @param  list<string>  $versions
+     */
+    public static function newest(array $versions, string $range): ?string
+    {
+        $range = trim($range);
+        $operator = in_array($range[0] ?? '', ['^', '~'], true) ? $range[0] : '';
+        $base = ltrim($range, '^~');
+        $parts = array_map(intval(...), explode('.', $base));
+        $matching = array_filter($versions, function (string $version) use ($range, $operator, $base, $parts) {
+            if ($version === $range || str_contains($version, '-')) {
+                return $version === $range;
+            }
+            $v = array_map(intval(...), explode('.', $version));
+            $same = match (true) {
+                // ^0.0.3 is 0.0.3 only, ^0.2.1 stays on 0.2, ^1.2 on 1.
+                $operator === '^' => $parts[0] > 0 ? 1 : ((($parts[1] ?? 0) > 0) ? 2 : 3),
+                $operator === '~' => min(2, count($parts)),
+                default => count($parts),
+            };
+
+            return array_slice($v, 0, $same) === array_slice($parts, 0, $same)
+                && ($operator === '' || version_compare($version, $base, '>='));
+        });
+        usort($matching, version_compare(...));
+
+        return end($matching) ?: null;
+    }
+
     public static function cdn(): string
     {
         return 'https://cdn.jsdelivr.net/npm/@kabinet/vue@'.self::version().'/dist/';

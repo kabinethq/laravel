@@ -7,6 +7,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Kabinet\Kabinet;
 use PharData;
 use Throwable;
 
@@ -23,6 +24,25 @@ final class Install extends Command
     public function handle(): int
     {
         $this->write(config_path('kabinet.php'), $this->stub('config'));
+        // An app that defines its panel already (a provider of its own, any name): only the rest is missing.
+        if (! $this->laravel->bound(Kabinet::class)) {
+            $this->panel();
+        }
+        $this->frontend();
+
+        $this->newLine();
+        $this->line('  Next:');
+        $this->line('  1. Add your email to <comment>allow()</comment> in app/Providers/KabinetServiceProvider.php.');
+        $this->line('  2. <comment>php artisan migrate</comment>');
+        $this->line('  3. <comment>php artisan kabinet:resource Post</comment>');
+        $this->line('  4. Set <comment>domain</comment> or <comment>path</comment> in config/kabinet.php: the panel opens there.');
+
+        return self::SUCCESS;
+    }
+
+    /** The provider that defines the panel, registered, and `app/Kabinet` for its resources and pages. */
+    private function panel(): void
+    {
         $namespace = $this->laravel->getNamespace();
         $user = self::userModel($namespace);
         $provider = $this->write(app_path('Providers/KabinetServiceProvider.php'), str_replace(
@@ -36,16 +56,6 @@ final class Install extends Command
         if ($provider) {
             $this->register($namespace.'Providers\\KabinetServiceProvider');
         }
-        $this->frontend();
-
-        $this->newLine();
-        $this->line('  Next:');
-        $this->line('  1. Add your email to <comment>allow()</comment> in app/Providers/KabinetServiceProvider.php.');
-        $this->line('  2. <comment>php artisan migrate</comment>');
-        $this->line('  3. <comment>php artisan kabinet:resource Post</comment>');
-        $this->line('  4. Set <comment>domain</comment> or <comment>path</comment> in config/kabinet.php: the panel opens there.');
-
-        return self::SUCCESS;
     }
 
     /**
@@ -61,12 +71,14 @@ final class Install extends Command
         $temporary = sys_get_temp_dir().'/kabinet-'.Str::random(8);
         $files = new Filesystem;
         try {
-            $version = Http::get('https://data.jsdelivr.com/v1/packages/npm/@kabinet/vue/resolved', ['specifier' => Frontend::version()])
-                ->throw()->json('version') ?? throw new \RuntimeException('no release matches '.Frontend::version());
+            // npm's own list: a CDN's may not know a release published minutes ago.
+            $versions = Http::accept('application/vnd.npm.install-v1+json')->get('https://registry.npmjs.org/@kabinet/vue')->throw()->json('versions');
+            $version = Frontend::newest(array_keys($versions), Frontend::version())
+                ?? throw new \RuntimeException('no release matches '.Frontend::version());
             if (Frontend::downloaded() === $version) {
                 return;
             }
-            $dist = Http::get("https://registry.npmjs.org/@kabinet/vue/{$version}")->throw()->json('dist');
+            $dist = $versions[$version]['dist'];
             $tarball = Http::get($dist['tarball'])->throw()->body();
             [$algorithm, $hash] = explode('-', $dist['integrity'], 2);
             if (! hash_equals($hash, base64_encode(hash($algorithm, $tarball, true)))) {

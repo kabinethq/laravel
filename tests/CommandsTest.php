@@ -4,6 +4,7 @@ namespace Kabinet\Laravel\Tests;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
+use Kabinet\Kabinet;
 use Kabinet\Laravel\Frontend;
 use PharData;
 
@@ -41,6 +42,8 @@ final class CommandsTest extends TestCase
     {
         $providers = base_path('bootstrap/providers.php');
         $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), $providers, config_path('app.php'));
+        // A fresh app: nothing defines the panel yet.
+        unset($this->app[Kabinet::class]);
 
         $this->artisan('kabinet:install')->assertSuccessful();
 
@@ -55,14 +58,28 @@ final class CommandsTest extends TestCase
         $this->assertDirectoryExists(app_path('Kabinet'));
     }
 
+    public function test_install_leaves_a_panel_the_app_defines_already_alone(): void
+    {
+        $providers = base_path('bootstrap/providers.php');
+        $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), $providers, config_path('app.php'));
+        $registry = file_exists($providers) ? file_get_contents($providers) : null;
+
+        $this->artisan('kabinet:install')->assertSuccessful();
+
+        $this->assertFileDoesNotExist(app_path('Providers/KabinetServiceProvider.php'));
+        $this->assertSame($registry, file_exists($providers) ? file_get_contents($providers) : null);
+    }
+
     public function test_install_downloads_the_prebuilt_panel_checked_against_the_registry(): void
     {
         $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), base_path('bootstrap/providers.php'), config_path('app.php'));
         $tarball = $this->tarball(['package/dist/kabinet.js' => 'panel', 'package/src/index.ts' => '']);
         $integrity = 'sha512-'.base64_encode(hash('sha512', $tarball, true));
         Http::fake([
-            'data.jsdelivr.com/*' => ['version' => '0.2.7'],
-            'registry.npmjs.org/@kabinet/vue/0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => $integrity]],
+            'registry.npmjs.org/@kabinet/vue' => ['versions' => [
+                '0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => $integrity]],
+                '0.3.0' => ['dist' => ['tarball' => 'https://registry.npmjs.org/other.tgz', 'integrity' => 'sha512-AAAA']],
+            ]],
             'registry.npmjs.org/vue.tgz' => $tarball,
         ]);
 
@@ -70,7 +87,6 @@ final class CommandsTest extends TestCase
 
         $this->assertSame('panel', file_get_contents(public_path(Frontend::DIRECTORY.'/kabinet.js')));
         $this->assertSame('0.2.7', Frontend::downloaded());
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'specifier='.rawurlencode('^'.Frontend::VERSION)));
         // Run again: that release is there already.
         $this->artisan('kabinet:install')->doesntExpectOutputToContain('Downloaded')->assertSuccessful();
     }
@@ -79,8 +95,7 @@ final class CommandsTest extends TestCase
     {
         $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), base_path('bootstrap/providers.php'), config_path('app.php'));
         Http::fake([
-            'data.jsdelivr.com/*' => ['version' => '0.2.7'],
-            'registry.npmjs.org/@kabinet/vue/0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => 'sha512-AAAA']],
+            'registry.npmjs.org/@kabinet/vue' => ['versions' => ['0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => 'sha512-AAAA']]]],
             'registry.npmjs.org/vue.tgz' => $this->tarball(['package/dist/kabinet.js' => 'evil']),
         ]);
 

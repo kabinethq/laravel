@@ -72,4 +72,19 @@ final class FrontendTest extends TestCase
         $this->assertCount($routes, app('router')->getRoutes());
         Log::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, 'kabinet.domain'));
     }
+
+    public function test_a_range_picks_its_newest_release(): void
+    {
+        $versions = ['0.0.3', '0.0.4', '0.2.0', '0.2.1', '0.2.9', '0.3.0', '1.0.0-rc.1', '1.0.0', '1.4.2', '2.0.0'];
+
+        $this->assertSame('0.2.9', Frontend::newest($versions, '^0.2.1'));
+        $this->assertSame('0.0.3', Frontend::newest($versions, '^0.0.3'));
+        $this->assertSame('1.4.2', Frontend::newest($versions, '^1.0.0'));
+        $this->assertSame('0.2.9', Frontend::newest($versions, '~0.2.0'));
+        $this->assertSame('1.4.2', Frontend::newest($versions, '1'));
+        $this->assertSame('0.2.1', Frontend::newest($versions, '0.2.1'));
+        $this->assertSame('1.0.0-rc.1', Frontend::newest($versions, '1.0.0-rc.1'));
+        $this->assertNull(Frontend::newest($versions, '^0.4.0'));
+        $this->assertNull(Frontend::newest($versions, '^0.2.10'));
+    }
 }
