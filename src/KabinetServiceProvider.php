@@ -53,6 +53,7 @@ final class KabinetServiceProvider extends ServiceProvider
         Backend::sign((string) $this->app['config']->get('app.key'));
         $theme = $this->app['config']->get('kabinet.theme', []);
         Backend::theme($theme['default'] ?? 'system', $theme['switcher'] ?? false, $theme['name'] ?? null, $theme['picker'] ?? false);
+        Backend::timezone($this->app['config']->get('kabinet.timezone'));
     }
 
     public function boot(): void

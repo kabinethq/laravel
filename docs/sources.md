@@ -82,7 +82,7 @@ checkboxes, no row actions and doesn't open them. Such a resource has no global 
 | `perPage` | the page size; `null` when the table isn't paged: every row |
 | `sort` | `price` or `-price`, or `null`; `sortKey()` and `descending()` split it |
 | `search` | the search text, or `null` |
-| `filter` | each used filter's value, parsed: a `BooleanFilter` gives a `bool`, a `SelectFilter` the option, a `RangeFilter` `['min' => ?int, 'max' => ?int]` |
+| `filter` | each used filter's value, parsed: a `BooleanFilter` gives a `bool`, a `SelectFilter` the option, a `RangeFilter` `['min' => ?int, 'max' => ?int]`, a `DateRangeFilter` `['from' => ?string, 'before' => ?string]` (days, or with `time()` moments as the app's zone's `Y-m-d H:i:s`) |
 | `searchable` | the keys of the `searchable()` columns |
 | `summaries` | the summaries the table shows, by column key |
 

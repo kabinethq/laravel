@@ -38,5 +38,13 @@ return new class extends Migration
             $table->id();
             $table->string('body');
         });
+
+        Schema::create('meetings', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->date('day')->nullable();
+            $table->dateTime('starts_at')->nullable();
+            $table->timestamps();
+        });
     }
 };

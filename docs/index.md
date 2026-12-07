@@ -145,6 +145,19 @@ the frontend has, and their choice stays on their device. Without `picker`, `nam
 return ['theme' => ['default' => 'system', 'name' => 'slate', 'picker' => true]];
 ```
 
+### Time zone
+
+Moments are shown and entered in each user's own time zone. Set `kabinet.timezone` to show them in one zone
+for everyone, such as a business that runs on Kyiv time wherever its staff are:
+
+```php
+// config/kabinet.php
+return ['timezone' => 'Europe/Kyiv'];
+```
+
+A field's own `timezone()` wins over it. Either only changes what the user sees and types: the protocol still
+carries UTC, and the database the app's time zone (`app.timezone`). Days are never shifted.
+
 ### Realtime
 
 kabinet doesn't choose a realtime server: notifications go through Laravel's broadcasting with your default

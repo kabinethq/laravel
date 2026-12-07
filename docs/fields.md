@@ -12,7 +12,7 @@ comes back. Fields live in two places:
 Every field is built with `make()` and the key it edits, then configured with chained methods:
 
 ```php
-use Kabinet\Form\{Form, NumberInput, Select, TextInput, Toggle};
+use Kabinet\Form\{DatePicker, Form, NumberInput, Select, TextInput, Toggle};
 
 public function form(): Form
 {
@@ -21,6 +21,7 @@ public function form(): Form
         NumberInput::make('price')->label('Price')->required()->min(0)->default(0),
         Select::make('status')->label('Status')->options(ProductStatus::class)->required(),
         Toggle::make('active')->label('Active'),
+        DatePicker::make('available_on')->label('Available on'),
     ]);
 }
 ```
@@ -84,6 +85,34 @@ NumberInput::make('quantity')->label('Quantity')->required()->min(0),
 | `min(int\|float $min)` | The value must be at least `$min`. Also requires a number. |
 
 There is no `max()`.
+
+## DatePicker
+
+A day without a time, such as a due date or a birthday. The value is `YYYY-MM-DD` on the wire and in the
+column, and no time zone ever shifts it. Any column the database reads as a date works: a `date` cast, a
+`datetime` cast, a plain string.
+
+```php
+DatePicker::make('placed_on')->label('Placed on'),
+```
+
+The value must be a real calendar date written exactly as `YYYY-MM-DD`: `2026-02-30` and `07.12.2026` are
+refused. In an [import](./actions), a cell may also be a spreadsheet date or text such as `07.12.2026`.
+
+## DateTimePicker
+
+A moment, such as when an order shipped. The frontend shows and takes it in the user's time zone; on the wire
+it is ISO 8601 in UTC (`2026-12-07T08:15:30Z`), and in the column it is the wall time in the app's time zone
+(`app.timezone`), as Eloquent writes any date.
+
+```php
+DateTimePicker::make('shipped_at')->label('Shipped at'),
+```
+
+The value must end in `Z`; any fraction of a second is accepted and dropped when the value is shown again.
+
+`timezone('Europe/Kyiv')` shows and takes the moment in that zone for every user, such as a store's opening
+hours. It wins over the panel's [`kabinet.timezone`](./#time-zone); the value on the wire stays in UTC.
 
 ## Toggle
 
@@ -234,8 +263,10 @@ Repeater::make('contacts')->label('Contacts')->fields([
 | `minItems(int $min)` | At least `$min` rows. |
 | `maxItems(int $max)` | At most `$max` rows. |
 
-A row field must be a `TextInput`, `MarkdownEditor`, `NumberInput`, `Select` or `Toggle`, with none of
-`visible`, `readonly`, `unique`, `sync`, `default`, `dependsOn` or `visibleWhen`. Anything else throws at boot.
+A row field must be a `TextInput`, `MarkdownEditor`, `NumberInput`, `DatePicker`, `DateTimePicker`, `Select`
+or `Toggle`, with none of `visible`, `readonly`, `unique`, `sync`, `default`, `dependsOn` or `visibleWhen`.
+Anything else throws at boot. A date in a row keeps the protocol's format in the JSON: a day as `YYYY-MM-DD`,
+a moment in UTC.
 The column, the stored shape and the error keys (`contacts.1.name`) are described in
 [Resources](./resources#repeater).
 

@@ -16,6 +16,7 @@ final class ThemeTest extends TestCase
         $this->signIn();
 
         // The switcher the app left out stays absent.
-        $this->getJson('/kabinet/bootstrap')->assertOk()->assertJsonPath('theme', ['default' => 'dark', 'name' => 'slate', 'picker' => true]);
+        $this->getJson('/kabinet/bootstrap')->assertOk()->assertJsonPath('theme', ['default' => 'dark', 'name' => 'slate', 'picker' => true])
+            ->assertJsonMissingPath('timezone');
     }
 }

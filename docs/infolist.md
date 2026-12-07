@@ -75,6 +75,16 @@ NumberEntry::make('quantity')->label('Quantity')
     ->display(fn (int $quantity) => $quantity === 0 ? 'Out of stock' : "{$quantity} in stock"),
 ```
 
+### DateEntry
+
+A day, or with `time()` a moment shown in the user's time zone, as [`DateColumn`](./tables#datecolumn);
+`timezone(string $zone)` shows it in that zone.
+
+```php
+DateEntry::make('placed_on')->label('Placed on'),
+DateEntry::make('shipped_at')->label('Shipped at')->time(),
+```
+
 ### BadgeEntry
 
 One of fixed options, shown by its label.
@@ -140,7 +150,7 @@ TableEntry::make('lines')->label('Lines')->entries([
 | --- | --- |
 | `entries(array $entries)` | the row's columns, by the row's keys |
 
-A row entry is a `TextEntry`, `NumberEntry`, `BadgeEntry` or `BooleanEntry`; any other type throws when the
+A row entry is a `TextEntry`, `NumberEntry`, `DateEntry`, `BadgeEntry` or `BooleanEntry`; any other type throws when the
 entry is built. A `TableEntry` without `entries` fails the panel's boot.
 
 Its value is the rows, each with the row entries' keys only, and `[]` when the column is empty. A row

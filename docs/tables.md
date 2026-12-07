@@ -103,6 +103,21 @@ NumberColumn::make('price')->label('Price')->sortable()
 | --- | --- |
 | `summarize(Summary $summary)` | shows `Summary::Sum` or `Summary::Avg` under the column; call once per summary; see [Summaries](#summaries) |
 
+### DateColumn
+
+A day, or with `time()` a moment shown in the user's time zone. The row carries `YYYY-MM-DD` or ISO 8601 in
+UTC, whatever the model's cast returns.
+
+```php
+DateColumn::make('placed_on')->label('Placed on')->sortable(),
+DateColumn::make('created_at')->label('Created')->time(),
+```
+
+| Method | Effect |
+| --- | --- |
+| `time()` | the value is a moment, not a day |
+| `timezone(string $zone)` | a moment shown in this IANA zone for every user, over the panel's [`kabinet.timezone`](./#time-zone); implies `time()` |
+
 ### BadgeColumn
 
 One of fixed options, shown by its label. Use it for status-like columns.
@@ -235,6 +250,24 @@ RangeFilter::make('price')->label('Price'),
 The request sends `filter[price][min]=100&filter[price][max]=500`. Either end may be left out; an empty range
 matches everything. Each end must be an integer written as JSON writes it: `1.5`, `1e2` and `007` are
 refused. The filter compares integers only, so it suits integer columns.
+
+### DateRangeFilter
+
+The days from one date up to another, or with `time()` the moments in between.
+
+```php
+DateRangeFilter::make('placed_on')->label('Placed on'),
+DateRangeFilter::make('shipped_at')->label('Shipped at')->time(),
+```
+
+The request sends `filter[placed_on][from]=2026-12-01&filter[placed_on][before]=2026-12-08`: `from` is
+inclusive and `before` exclusive, so that is the first week of December. Either end may be left out. The
+user picks days, inclusive on both ends; the frontend sends the day after the last one as `before`.
+
+The ends are days (`YYYY-MM-DD`), or with `time()` moments in UTC (`2026-11-30T22:00:00Z`): the frontend sends
+the moment each picked day begins in the user's time zone. Days on a date-time column without `time()` are
+the app's time zone's days. `timezone('Europe/Kyiv')` picks the days in that zone instead, over the panel's
+[`kabinet.timezone`](./#time-zone); it implies `time()`.
 
 ### TrashedFilter
 
