@@ -65,7 +65,7 @@ final class EloquentQueries implements Queries
 
     public function orderByKey(object $query): void
     {
-        $query->orderBy($query->getModel()->getKeyName());
+        $query->orderBy($query->getModel()->getQualifiedKeyName());
     }
 
     public function unordered(object $query): object

@@ -98,7 +98,7 @@ public function form(): Form
 }
 ```
 
-Fields: `TextInput`, `NumberInput`, `Toggle`, `Select`, `RelationshipSelect`, `MarkdownEditor`, `FileUpload`,
+Fields: `TextInput`, `NumberInput`, `Toggle`, `Select`, `RelationshipSelect`, `MarkdownEditor`, `RichEditor`, `CodeEditor`, `FileUpload`,
 `ImageUpload`, `Repeater`. `options()` takes a backed enum class or a list. A failed rule is a `422` with the message
 under the field's name.
 

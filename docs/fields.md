@@ -70,6 +70,28 @@ Text written in Markdown. The value is the Markdown source; nothing is converted
 MarkdownEditor::make('description')->label('Description')->maxLength(5000),
 ```
 
+## RichEditor
+
+Formatted text, edited in a toolbar editor: bold, italic, underline, strikethrough, two heading levels, lists,
+quotes, code and links. The value is HTML. The server keeps only that markup (`p`, `br`, `strong`, `em`, `u`,
+`s`, `code`, `pre`, `blockquote`, `h2`, `h3`, `ul`, `ol`, `li`, `hr`, and `a` with an `http`, `https` or
+`mailto` `href`) and removes the rest, both when a record is saved and when it is sent. So a script, an event
+handler or a `javascript:` link never reaches the browser, whatever path wrote the column.
+`RichEditor` extends `TextInput`, so it has `maxLength()` too.
+
+```php
+RichEditor::make('about')->label('About'),
+```
+
+## CodeEditor
+
+Source code or other plain text, kept exactly as typed and shown in a monospace font. `language()` names
+what the code is written in, as a hint for highlighting.
+
+```php
+CodeEditor::make('integration')->label('Integration settings')->language('json'),
+```
+
 ## NumberInput
 
 A number. Which numbers it takes depends on the model's cast for the column: an integer column takes only
@@ -433,7 +455,8 @@ The field shows only when the expression is exactly `true`. The panel checks the
 
 While a field is hidden by its condition, it isn't validated, so a hidden `required()` field can't block a
 save. A hidden field is saved as `null`. That happens on every save of the record, so a value it had before is
-cleared.
+cleared. Two fields keep what they hold instead: a file field keeps its file, and a many-to-many
+field (`multiple()`) its links. Either way, a value sent for a hidden field is ignored.
 
 `visibleWhen()` hides a field; it is not access control. To keep a value from a user, use `visible()`.
 

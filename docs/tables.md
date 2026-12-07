@@ -157,6 +157,14 @@ the user may not see the related record, or there is none, the cell is `null`.
 A relation column can be searched, but not sorted: sorting by it needs a join the core doesn't make yet.
 Pair it with a relationship filter (`filter('category_id')`) to let users narrow by it.
 
+On a to-many relation (`products.name` on a belongs-to-many `products`), the cell is a list: the titles of
+the linked records the user may see, ordered by title. The whole page's links load together, and a search
+matches a row when any of its titles does.
+
+```php
+TextColumn::make('products.name')->label('Products')->searchable(),
+```
+
 A column can also show a record of another resource by its key, whatever that resource's source:
 `TextColumn::make('warehouse')->to(WarehouseResource::class, 'name')`. See
 [Relations between sources](./sources#relations-between-sources).
@@ -249,7 +257,12 @@ RangeFilter::make('price')->label('Price'),
 
 The request sends `filter[price][min]=100&filter[price][max]=500`. Either end may be left out; an empty range
 matches everything. Each end must be an integer written as JSON writes it: `1.5`, `1e2` and `007` are
-refused. The filter compares integers only, so it suits integer columns.
+refused. For a decimal column, add `decimal()`: an end may then have a fractional part, such as `9.99`.
+Use it only on a decimal column: a database won't compare an integer column with `1.5`.
+
+```php
+RangeFilter::make('total')->label('Total')->decimal(),
+```
 
 ### DateRangeFilter
 

@@ -84,9 +84,11 @@ final class EloquentRelations implements Relations
         $record->load(self::scoped($relation, $scope));
     }
 
-    public function loaded(object $record, string $relation): ?object
+    public function loaded(object $record, string $relation): object|array|null
     {
-        return $record->getRelation($relation);
+        $related = $record->getRelation($relation);
+
+        return $related instanceof \Illuminate\Support\Collection ? $related->all() : $related;
     }
 
     private static function scoped(string $relation, Closure $scope): array
