@@ -52,6 +52,16 @@ class SupplierResource extends Resource
 }
 ```
 
+A constant can't call a translator. To translate the label, the groups or the heading, override the static
+methods that read them, `label()`, `group()` and `heading()` (a page has them too):
+
+```php
+public static function label(): string
+{
+    return __('shop.suppliers');
+}
+```
+
 In `app/Kabinet` the panel finds it by itself (`discover`); elsewhere, register it with `->resource(SupplierResource::class)` (see [Installation](./#installation)).
 
 Some columns must come from the signed-in user, never from the request — a tenant or an author. Return them
