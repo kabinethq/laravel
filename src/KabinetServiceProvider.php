@@ -15,7 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
 use Kabinet\Backend;
 use Kabinet\Menu;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Kabinet\Http\HttpError;
 use Kabinet\Laravel\Ports\BroadcastNotifications;
 use Kabinet\Laravel\Ports\DiskFiles;
@@ -35,7 +35,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * The kabinet core on Laravel: Eloquent, policies, the local disk and the queue behind its ports;
  * the panel's tables, its `kabinet` guard and its JSON API under `config('kabinet.prefix')` (`/kabinet`
  * by default); notifications through the app's broadcasting driver. What the panel holds is the app's:
- * it binds `Panel` as a singleton with its resources and pages.
+ * it binds `Kabinet` as a singleton with its resources and pages.
  */
 final class KabinetServiceProvider extends ServiceProvider
 {
@@ -66,7 +66,7 @@ final class KabinetServiceProvider extends ServiceProvider
         $this->loadJsonTranslationsFrom(English::TRANSLATIONS);
 
         $kernel = $this->app->make(Kernel::class);
-        // Panel errors are JSON whatever the Accept header says, unknown routes under the prefix too:
+        // Kabinet errors are JSON whatever the Accept header says, unknown routes under the prefix too:
         // global, so it runs before routing.
         $kernel->prependMiddleware(ExpectsJson::class);
         if (! class_exists(PreventRequestForgery::class)) {
@@ -81,8 +81,8 @@ final class KabinetServiceProvider extends ServiceProvider
             : $kernel->appendToMiddlewarePriority($csrf);
 
         $this->callAfterResolving(ExceptionHandler::class, $this->renderErrors(...));
-        $this->callAfterResolving(Panel::class, function (Panel $panel) {
-            $panel->extendMenu(fn (Menu $menu, object $user) => event(new BuildingMenu($menu, $user)));
+        $this->callAfterResolving(Kabinet::class, function (Kabinet $kabinet) {
+            $kabinet->extendMenu(fn (Menu $menu, object $user) => event(new BuildingMenu($menu, $user)));
         });
 
         if ($this->app->runningInConsole()) {

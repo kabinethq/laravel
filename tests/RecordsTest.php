@@ -13,7 +13,7 @@ use Kabinet\Laravel\Run;
 use Kabinet\Laravel\RunAction;
 use Kabinet\Laravel\Tests\Fixtures\Post;
 use Kabinet\Laravel\Tests\Fixtures\User;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Kabinet\Version;
 use LogicException;
 use PDOException;
@@ -128,7 +128,7 @@ final class RecordsTest extends TestCase
         foreach (['999', (string) $eve->id] as $owner) {
             $run = Run::query()->create(['user_id' => $owner, 'resource' => 'posts', 'action' => 'archive', 'status' => Run::QUEUED, 'total' => 1]);
 
-            (new RunAction($run->id, 0, $this->posts['Alpha'], []))->handle($this->app->make(Panel::class));
+            (new RunAction($run->id, 0, $this->posts['Alpha'], []))->handle($this->app->make(Kabinet::class));
 
             $this->assertSame(Run::FAILED, $run->fresh()->status);
         }

@@ -12,7 +12,7 @@ The panel signs users in with its own `kabinet` session guard, on your `users` p
 hold customers as well as staff, so the panel needs a rule for who is staff. Give it one with `allow()`:
 
 ```php
-$this->app->singleton(Panel::class, fn () => (new Panel)
+$this->app->singleton(Kabinet::class, fn () => (new Kabinet)
     ->allow(fn (User $user) => $user->is_staff)
     ->resource(ProductResource::class)
     ->validate());
@@ -110,7 +110,7 @@ revoked, so a browser that signed out stops receiving within 10 minutes. See [No
 - `unique()` on a field checks the whole table, not the user's `scope`. In a multi-tenant app it tells a user
   whether a value exists in another tenant.
 - Fixed `filters` on a page's table narrow the list for convenience. What a user may see is the `scope`.
-- A plugin's record route (`Panel::recordRoute`) gets the resource name and record key unchecked: it must call
-  `Panel::get()` and `Resource::find()` itself.
+- A plugin's record route (`Kabinet::recordRoute`) gets the resource name and record key unchecked: it must call
+  `Kabinet::get()` and `Resource::find()` itself.
 - Routes you add under the prefix get nothing from the panel: put them behind `web`, `auth:kabinet` and
   `Kabinet\Laravel\AllowedUser`.

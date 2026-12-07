@@ -6,7 +6,7 @@ already filtered: it never has a link the user can't open, and it never has an e
 There are three ways to build it, and you can combine them:
 
 - **From your resources and pages.** This is the default, with nothing to write.
-- **By hand.** `Panel::menu()` replaces the whole menu.
+- **By hand.** `Kabinet::menu()` replaces the whole menu.
 - **From modules.** Each module adds its own links with a `BuildingMenu` listener.
 
 ## From resources and pages
@@ -35,7 +35,7 @@ signed-in user, and adds entries to the menu's root:
 ```php
 use Kabinet\Menu;
 
-$panel->menu(fn (Menu $menu, User $user) => $menu->add(
+$kabinet->menu(fn (Menu $menu, User $user) => $menu->add(
     Menu::page(DashboardPage::class),
     Menu::group('Catalog', [
         Menu::resource(ProductResource::class),
@@ -72,7 +72,7 @@ Event::listen(fn (BuildingMenu $event) => $event->menu->in('shop')->label(__('Sh
 group's key is its label unless you give it one: `Menu::group(__('Shop'), key: 'shop')`. Give a key whenever the
 label is translated or two groups share a label. `in('stats', 'shop')` goes several levels deep.
 
-`$event->user` is the signed-in user. Without Laravel's events, `Panel::extendMenu(fn (Menu $menu, $user) => …)`
+`$event->user` is the signed-in user. Without Laravel's events, `Kabinet::extendMenu(fn (Menu $menu, $user) => …)`
 does the same.
 
 ## Entries

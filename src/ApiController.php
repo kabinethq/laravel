@@ -9,7 +9,7 @@ use Kabinet\Http\Api;
 use Kabinet\Http\Request as PanelRequest;
 use Kabinet\Http\Response as PanelResponse;
 use Kabinet\Http\UploadedFile as PanelFile;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -22,7 +22,7 @@ final class ApiController
     {
         $request = request();
 
-        return self::response((new Api(app(Panel::class)))->{$handler}(self::request($request), ...array_values($request->route()->parameters())));
+        return self::response((new Api(app(Kabinet::class)))->{$handler}(self::request($request), ...array_values($request->route()->parameters())));
     }
 
     /** The body as the middleware left it: TrimStrings and ConvertEmptyStringsToNull have cleaned it, passwords aside. */

@@ -3,7 +3,7 @@
 namespace Kabinet\Laravel\Tests;
 
 use Kabinet\Laravel\Tests\Fixtures\PostResource;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 
 /** `SessionController`: the session guard, the `allow()` gate and the login throttle. */
 final class SignInTest extends TestCase
@@ -61,7 +61,7 @@ final class SignInTest extends TestCase
 
     public function test_a_panel_without_an_allow_rule_lets_nobody_in(): void
     {
-        $this->app->singleton(Panel::class, fn () => (new Panel)->resource(PostResource::class));
+        $this->app->singleton(Kabinet::class, fn () => (new Kabinet)->resource(PostResource::class));
         $user = $this->user();
 
         $this->postJson('/kabinet/login', ['email' => $user->email, 'password' => self::PASSWORD])->assertStatus(500);

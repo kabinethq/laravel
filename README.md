@@ -24,7 +24,7 @@ php artisan migrate
 1. Say who may sign in, in `app/Providers/KabinetServiceProvider.php`:
 
    ```php
-   $this->app->singleton(Panel::class, fn () => (new Panel)
+   $this->app->singleton(Kabinet::class, fn () => (new Kabinet)
        ->allow(fn (User $user) => in_array($user->email, ['you@example.com'], true))
        ->discover(app_path('Kabinet'), 'App\Kabinet')
        ->validate());

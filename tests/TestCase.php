@@ -13,7 +13,7 @@ use Kabinet\Laravel\Tests\Fixtures\Post;
 use Kabinet\Laravel\Tests\Fixtures\PostPolicy;
 use Kabinet\Laravel\Tests\Fixtures\PostResource;
 use Kabinet\Laravel\Tests\Fixtures\User;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Orchestra\Testbench\TestCase as Testbench;
 
 /**
@@ -38,7 +38,7 @@ abstract class TestCase extends Testbench
             'broadcasting.default' => 'null',
             'app.key' => 'base64:'.base64_encode(str_repeat('k', 32)),
         ]);
-        $app->singleton(Panel::class, fn () => (new Panel)
+        $app->singleton(Kabinet::class, fn () => (new Kabinet)
             ->allow(fn (User $user) => $user->allowed)
             ->resource(PostResource::class)
             ->resource(NoteResource::class));

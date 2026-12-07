@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Kabinet\Action;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Throwable;
 
 /**
@@ -55,14 +55,14 @@ final class RunAction implements ShouldQueue
      * does nothing: each record runs exactly once, even if a worker dies right after the commit.
      * Then the job tries to close the run, so the last job (or its retry) does even without callbacks.
      */
-    public function handle(Panel $panel): void
+    public function handle(Kabinet $kabinet): void
     {
         $run = Run::findOrFail($this->run);
-        $user = self::owner($run, $panel);
+        $user = self::owner($run, $kabinet);
         if ($user === null) {
             return;
         }
-        $resource = $panel->get($run->resource, $user);
+        $resource = $kabinet->get($run->resource, $user);
         $action = $resource->action($run->action, [Action::BULK], $user);
 
         DB::transaction(function () use ($run, $user, $resource, $action) {
@@ -139,10 +139,10 @@ final class RunAction implements ShouldQueue
      * Who the run acts for, checked again as a request would be (`AllowedUser`): they may be deleted or shut out
      * while it waited. Then null, and the run is closed as failed with no notification: nobody to read it.
      */
-    public static function owner(Run $run, Panel $panel): ?Authenticatable
+    public static function owner(Run $run, Kabinet $kabinet): ?Authenticatable
     {
         $user = self::user($run);
-        if ($user !== null && $panel->allows($user)) {
+        if ($user !== null && $kabinet->allows($user)) {
             return $user;
         }
         self::close($run->id, Run::FAILED, null);

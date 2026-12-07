@@ -7,7 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Kabinet\Action;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Kabinet\Table\ListQuery;
 use Throwable;
 
@@ -31,23 +31,23 @@ final class RunStandalone implements ShouldQueue
      * or finds the report and does nothing: the action runs exactly once. A file it writes before
      * the commit is written again by the retry, at the same path.
      */
-    public function handle(Panel $panel): void
+    public function handle(Kabinet $kabinet): void
     {
         $run = Run::findOrFail($this->run);
-        $user = RunAction::owner($run, $panel);
+        $user = RunAction::owner($run, $kabinet);
         if ($user === null) {
             return;
         }
-        $resource = $panel->get($run->resource, $user);
+        $resource = $kabinet->get($run->resource, $user);
         $action = $resource->action($run->action, [Action::STANDALONE], $user);
 
-        DB::transaction(function () use ($panel, $user, $resource, $action) {
+        DB::transaction(function () use ($kabinet, $user, $resource, $action) {
             // Locked: a twin of this job waits here, then finds the report.
             $run = Run::lockForUpdate()->findOrFail($this->run);
             if ($run->report !== null) {
                 return;
             }
-            $result = $action->work($user, $resource->listed($user, $panel->within($resource, ListQuery::parse($this->query), $user)), $this->values, $run);
+            $result = $action->work($user, $resource->listed($user, $kabinet->within($resource, ListQuery::parse($this->query), $user)), $this->values, $run);
             $run->forceFill(['total' => $result->total, 'report' => $result->jsonSerialize()])->save();
         });
 

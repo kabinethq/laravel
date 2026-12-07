@@ -57,7 +57,7 @@ included, are left alone.
 The provider it creates looks like this:
 
 ```php
-$this->app->singleton(Panel::class, fn () => (new Panel)
+$this->app->singleton(Kabinet::class, fn () => (new Kabinet)
     ->allow(fn (User $user) => in_array($user->email, [
         // 'you@example.com',
     ], true))
@@ -101,7 +101,7 @@ is left to you:
 | Migrations: `kabinet_runs`, `kabinet_run_outcomes`, `kabinet_notifications`, `kabinet_uploads` | package |
 | `kabinet:prune-uploads` (old uploads and finished runs), scheduled daily | package; you run Laravel's scheduler |
 | The menu, built from your resources and pages ([Menu](./menu)) | package; you may build or extend it |
-| The `Panel` with your resources, pages and `allow()` rule | you (`kabinet:install` creates it) |
+| The `Kabinet` with your resources, pages and `allow()` rule | you (`kabinet:install` creates it) |
 | A policy with a `scope()` method for every model in the panel | you (`kabinet:resource` creates one) |
 | `users`, `sessions`, `jobs`, `job_batches`, `failed_jobs` tables | you (a new Laravel app has them) |
 | A queue worker and a broadcasting server (Reverb, Pusher, Centrifugo), if you use them | you |

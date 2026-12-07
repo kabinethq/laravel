@@ -4,13 +4,13 @@ namespace {{ namespace }};
 
 use {{ user }};
 use Illuminate\Support\ServiceProvider;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 
 class KabinetServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(Panel::class, fn () => (new Panel)
+        $this->app->singleton(Kabinet::class, fn () => (new Kabinet)
             // Who may sign in to the panel. Nobody until you say: your users table may hold customers too.
             ->allow(fn ({{ userClass }} $user) => in_array($user->email, [
                 // 'you@example.com',

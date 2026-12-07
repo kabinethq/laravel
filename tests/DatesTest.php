@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Gate;
 use Kabinet\Laravel\Tests\Fixtures\Meeting;
 use Kabinet\Laravel\Tests\Fixtures\MeetingPolicy;
 use Kabinet\Laravel\Tests\Fixtures\MeetingResource;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 
 /** Eloquent's `date` and `datetime` casts through the API, in an app east of UTC: no day slips, no hour shifts. */
 final class DatesTest extends TestCase
@@ -15,7 +15,7 @@ final class DatesTest extends TestCase
     protected function defineEnvironment($app): void
     {
         parent::defineEnvironment($app);
-        $app->extend(Panel::class, fn (Panel $panel) => $panel->resource(MeetingResource::class));
+        $app->extend(Kabinet::class, fn (Kabinet $kabinet) => $kabinet->resource(MeetingResource::class));
         $app['config']->set('app.timezone', 'Europe/Kyiv');
         date_default_timezone_set('Europe/Kyiv');
     }

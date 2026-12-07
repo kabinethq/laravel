@@ -82,7 +82,7 @@ Block::grid([
 ```
 
 ::: tip
-`Panel::validate()` checks every page at boot: unknown resources, actions, filters and `master` links fail
+`Kabinet::validate()` checks every page at boot: unknown resources, actions, filters and `master` links fail
 the app's start, not a request.
 :::
 

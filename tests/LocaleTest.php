@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Gate;
 use Kabinet\Laravel\Tests\Fixtures\Meeting;
 use Kabinet\Laravel\Tests\Fixtures\MeetingPolicy;
 use Kabinet\Laravel\Tests\Fixtures\MeetingResource;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 
 /** `app.locale` is the bootstrap's `locale`, and the core's messages come in it, from the core's `lang/uk.json`. */
 final class LocaleTest extends TestCase
@@ -14,7 +14,7 @@ final class LocaleTest extends TestCase
     protected function defineEnvironment($app): void
     {
         parent::defineEnvironment($app);
-        $app->extend(Panel::class, fn (Panel $panel) => $panel->resource(MeetingResource::class));
+        $app->extend(Kabinet::class, fn (Kabinet $kabinet) => $kabinet->resource(MeetingResource::class));
         $app['config']->set('app.locale', 'uk');
     }
 

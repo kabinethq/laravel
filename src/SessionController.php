@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 
 /**
  * Sign-in for the panel's SPA, as Sanctum's SPA flow does it: Laravel's session guard, a session
@@ -74,7 +74,7 @@ final class SessionController
 
     private static function allowed(Authenticatable $user): bool
     {
-        return app(Panel::class)->allows($user);
+        return app(Kabinet::class)->allows($user);
     }
 
     /** @return array{id: string, name: string, email: string} the key a string, as every key in the protocol */
