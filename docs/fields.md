@@ -265,7 +265,7 @@ The value travels as a string, whatever the column type (see the protocol's rule
 
 ### Several records: `multiple()`
 
-With `multiple()` the field edits a many-to-many relation (`BelongsToMany`): its value is the keys of the linked
+With `multiple()` the field edits a many-to-many relation (`BelongsToMany`, or a `MorphToMany`): its value is the keys of the linked
 records, as a list of strings. It is no column: saving links the records picked and unlinks the rest, after the
 record itself is saved, so it works in a create form too.
 
