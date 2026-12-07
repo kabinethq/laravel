@@ -1,8 +1,7 @@
 # Laravel · PHP
 
-::: warning Not published yet
-The Composer packages `kabinet/*` are not released. The code on these pages comes from the packages in the
-repository and may change.
+::: warning Early release
+`kabinet/core` and `kabinet/laravel` are at 0.x: the API may still change between minor versions.
 :::
 
 | | |
@@ -29,23 +28,11 @@ same [protocol](/guide/protocol) as the Rust and Go backends, so the frontend wo
 
 ## Installation
 
-Nothing is on Packagist yet, so an app pulls the packages from a local checkout with Composer path
-repositories. The `versions` option gives them a version, because the packages have no git tags.
-
-```json
-{
-    "repositories": [
-        { "type": "path", "url": "../core", "options": { "symlink": true, "versions": { "kabinet/core": "0.1.0" } } },
-        { "type": "path", "url": "../laravel", "options": { "symlink": true, "versions": { "kabinet/laravel": "0.1.0" } } }
-    ],
-    "require": {
-        "kabinet/laravel": "^0.1"
-    }
-}
+```sh
+composer require kabinet/laravel
 ```
 
-`kabinet/laravel` brings `kabinet/core`. Plugins are packages of their own, each with its own `path` repository
-entry like these.
+`kabinet/laravel` brings `kabinet/core`. Plugins are packages of their own, required the same way.
 
 Then set the panel up:
 
