@@ -70,7 +70,7 @@ final class ApiController
     {
         return match (true) {
             $response->download => Routes::download($response->file),
-            $response->file !== null => Storage::disk(Run::DISK)->response($response->file, basename($response->file), $response->headers),
+            $response->file !== null => Storage::disk($response->disk ?? Run::DISK)->response($response->file, basename($response->file), $response->headers),
             $response->status === 204 => response()->noContent(),
             default => response()->json($response->data, $response->status, $response->headers),
         };

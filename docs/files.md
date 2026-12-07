@@ -3,7 +3,7 @@
 ## Introduction
 
 A record can keep files: a product photo, a spec sheet. Add a `FileUpload` or `ImageUpload` field to the
-resource form. The record's column keeps the file's path on the panel's disk; the client only ever sees the
+resource form. The record's column keeps the file's path on the field's disk (the panel's by default); the client only ever sees the
 file's name.
 
 An action can take a file too (`FileInput`) and hand one back (`Effect::download`). Both are covered below.
@@ -37,6 +37,7 @@ Schema::table('products', function (Blueprint $table) {
 | --- | --- |
 | `accept(['.pdf', '.txt'])` | the extensions it takes, compared without case |
 | `maxSize(524288)` | the largest file, in bytes; `FileUpload::MAX_SIZE` (10 MB) by default |
+| `disk('s3')` | the disk its files are kept on; the panel's (`local`) by default. See [Storage](#a-field-s-own-disk) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the
 field can't upload to it or fetch its file (404). A user who sees it read-only can't upload to it (403).
@@ -142,6 +143,21 @@ app keeps on `local` too.
 | `runs/{run}/uploads/…` | files a queued action's form sent, until the run is done |
 
 Uploads that wait for a save are rows in the `kabinet_uploads` table, which the package's migrations create.
+
+### A field's own disk
+
+A file field can keep its files on any disk of `config/filesystems.php`, such as S3 or FTP, with `disk()`:
+
+```php
+FileUpload::make('contract')->accept(['.pdf'])->disk('s3'),
+ImageUpload::make('logo')->disk(fn (Company $company) => "tenant-{$company->tenant_id}"),
+```
+
+A closure picks the disk per record, such as a tenant's. It must pick the same disk for a record every time:
+the column keeps only the path, so the disk is chosen again whenever the file is served, replaced or deleted.
+
+An upload still waits on the panel's disk. The save copies it onto the field's disk at the same path, and the
+waiting copy goes once the save commits.
 
 ### Pruning uploads
 

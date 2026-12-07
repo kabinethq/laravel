@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Kabinet\Laravel\Run;
 use Kabinet\Laravel\Tests\Fixtures\Post;
+use Kabinet\Laravel\Tests\Fixtures\PostResource;
 use Kabinet\Laravel\Tests\Fixtures\User;
 
 /** `DiskFiles`: an upload waits in `kabinet_uploads`, bound to one user, model, record and field, until a save takes it. */
@@ -23,6 +24,7 @@ final class FilesTest extends TestCase
     {
         parent::setUp();
         Storage::fake(Run::DISK);
+        PostResource::$attachmentDisk = null;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
     }
@@ -61,6 +63,22 @@ final class FilesTest extends TestCase
         $this->assertDatabaseMissing('kabinet_uploads', ['id' => $upload]);
 
         $this->save($this->alpha, $upload)->assertUnprocessable()->assertExactJson(self::INVALID);
+    }
+
+    public function test_a_field_keeps_its_files_on_its_own_disk(): void
+    {
+        PostResource::$attachmentDisk = 'archive';
+        Storage::fake('archive');
+        $upload = $this->upload($this->alpha)->json('upload');
+
+        $this->save($this->alpha, $upload)->assertOk();
+        $path = $this->alpha->fresh()->attachment;
+        Storage::disk('archive')->assertExists($path);
+        Storage::disk(Run::DISK)->assertMissing($path);
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk()->assertStreamedContent('hello');
+
+        $this->alpha->fresh()->delete();
+        Storage::disk('archive')->assertMissing($path);
     }
 
     public function test_pruning_removes_old_uploads_files_and_rows_and_keeps_new_ones(): void

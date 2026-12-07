@@ -19,12 +19,15 @@ final class PostResource extends Resource
 
     public const LABEL = 'Posts';
 
+    /** The attachment's disk for a test to choose; null: the panel's. */
+    public static ?string $attachmentDisk = null;
+
     public function form(): Form
     {
         return Form::make([
             TextInput::make('title')->label('Title')->required()->maxLength(100),
             TextInput::make('status')->label('Status')->required(),
-            FileUpload::make('attachment')->label('Attachment')->accept(['.txt']),
+            FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk),
         ]);
     }
 

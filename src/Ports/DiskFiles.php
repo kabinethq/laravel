@@ -8,14 +8,16 @@ use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Kabinet\Backend;
 use Kabinet\Http\UploadedFile;
 use Kabinet\Laravel\Run;
 use Kabinet\Ports\Files;
 
 /**
- * The panel's files on the `Run::DISK` disk, and its uploads waiting for a save in the `kabinet_uploads`
- * table: one per field of one record (or of a new one) and one user. A save takes an upload in the
- * record's transaction; a save that fails leaves it to be taken again.
+ * The panel's files on the `Run::DISK` disk (or another, `on`), and its uploads waiting for a save in the
+ * `kabinet_uploads` table: one per field of one record (or of a new one) and one user. Uploads wait on the
+ * panel's disk; a save takes one in the record's transaction, copying it onto its field's disk, and a save that
+ * fails leaves it to be taken again (the copy is overwritten then).
  *
  * An upload is bound to the record's model rather than its resource: the form validating a save
  * knows its record, not its resource, and a save through another resource of the same model needs
@@ -27,10 +29,17 @@ final class DiskFiles implements Files
 {
     private const UPLOADS = 'kabinet_uploads';
 
+    public function __construct(private readonly string $disk = Run::DISK) {}
+
+    public function on(?string $disk): self
+    {
+        return new self($disk ?? Run::DISK);
+    }
+
     public function upload(UploadedFile $file, string $name, object $user, object $record, string $field): string
     {
         $id = (string) Str::uuid();
-        $path = $this->disk()->putFileAs("uploads/{$id}", new File($file->path), $name);
+        $path = self::uploads()->putFileAs("uploads/{$id}", new File($file->path), $name);
         DB::table(self::UPLOADS)->insert([...self::owner($user, $record, $field), 'id' => $id, 'path' => $path, 'created_at' => now()]);
 
         return $id;
@@ -46,6 +55,12 @@ final class DiskFiles implements Files
     {
         $path = DB::table(self::UPLOADS)->where('id', $id)->value('path');
         DB::table(self::UPLOADS)->where('id', $id)->delete();
+        if ($this->disk !== Run::DISK) {
+            $stream = self::uploads()->readStream($path);
+            $this->disk()->writeStream($path, $stream);
+            is_resource($stream) && fclose($stream);
+            Backend::records()->afterCommit(fn () => self::uploads()->deleteDirectory(dirname($path)));
+        }
 
         return $path;
     }
@@ -54,7 +69,7 @@ final class DiskFiles implements Files
     {
         $stale = DB::table(self::UPLOADS)->where('created_at', '<', $before)->pluck('id');
         foreach ($stale as $id) {
-            $this->disk()->deleteDirectory("uploads/{$id}");
+            self::uploads()->deleteDirectory("uploads/{$id}");
         }
         DB::table(self::UPLOADS)->whereIn('id', $stale)->delete();
 
@@ -112,6 +127,12 @@ final class DiskFiles implements Files
     }
 
     private function disk(): FilesystemAdapter
+    {
+        return Storage::disk($this->disk);
+    }
+
+    /** Where uploads wait: the panel's disk, whichever disk this is. */
+    private static function uploads(): FilesystemAdapter
     {
         return Storage::disk(Run::DISK);
     }
