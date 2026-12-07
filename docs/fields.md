@@ -1,0 +1,421 @@
+# Fields
+
+## Introduction
+
+A field is one input of a form. It reads a model column, sends the frontend what to render, and checks what
+comes back. Fields live in two places:
+
+- a resource's `form()`, where each field edits a column of the model (see [Resources](./resources#form));
+- an action's form, where you add them one by one with `field()` and get their values in the handler (see
+  [Actions](./actions#action-forms)).
+
+Every field is built with `make()` and the key it edits, then configured with chained methods:
+
+```php
+use Kabinet\Form\{Form, NumberInput, Select, TextInput, Toggle};
+
+public function form(): Form
+{
+    return Form::make([
+        TextInput::make('name')->label('Name')->required()->maxLength(255),
+        NumberInput::make('price')->label('Price')->required()->min(0)->default(0),
+        Select::make('status')->label('Status')->options(ProductStatus::class)->required(),
+        Toggle::make('active')->label('Active'),
+    ]);
+}
+```
+
+All field classes are in the `Kabinet\Form` namespace. The order of the list is the order on screen.
+
+## Shared options
+
+Every field has these methods.
+
+| Method | What it does |
+| --- | --- |
+| `make(string $key)` | Creates the field for the column (or the action value) `$key`. |
+| `label(string $label)` | The text shown next to the field and used in its error messages. |
+| `required()` | The value must be present and not blank. See [Validation](#validation). |
+| `unique(?string $model = null)` | No other row may hold this value. Checked on the server only. See [Validation](#validation). |
+| `readonly(Closure $readonly)` | Users for whom the closure returns `true` see the field but can't change it. See [Read-only fields](#read-only-fields). |
+| `visible(Closure $visible)` | Users for whom the closure returns `false` don't get the field at all. See [Showing fields conditionally](#showing-fields-conditionally). |
+| `visibleWhen(array $expr)` | Shows the field only while an expression over the form's values holds. See [Showing fields conditionally](#showing-fields-conditionally). |
+| `default(mixed $value)` | The create form's starting value. See [Defaults](#defaults). |
+| `dependsOn(array $keys)` | The fields whose values narrow this field's options. See [Resources](./resources#form). |
+| `sync(array $on, Closure $rule)` | A state only the server can work out: `readonly`, `required`, `value`. Record forms only. See [Resources](./resources#form). |
+| `component(string $name, array $props = [])` | Renders the field with your own frontend component. File fields throw. See [Resources](./resources#your-own-component). |
+
+Without `label()` a field is labelled from its key: `unit_price` becomes "Unit price". Set a label for anything
+people should read differently, such as "SKU".
+
+## TextInput
+
+Single-line text. The value must be a JSON string.
+
+```php
+TextInput::make('sku')->label('SKU')->required()->maxLength(32)->unique(),
+```
+
+| Method | What it does |
+| --- | --- |
+| `maxLength(int $max)` | At most `$max` characters, counted as multibyte characters. Also requires a string. |
+
+## MarkdownEditor
+
+Text written in Markdown. The value is the Markdown source; nothing is converted on the server.
+`MarkdownEditor` extends `TextInput`, so it has `maxLength()` too.
+
+```php
+MarkdownEditor::make('description')->label('Description')->maxLength(5000),
+```
+
+## NumberInput
+
+A number. Which numbers it takes depends on the model's cast for the column: an integer column takes only
+JSON integers (`10`, not `10.0` or `"10"`); any other column takes integers and decimals. In an action form
+there is no column, so the field takes integers only.
+
+```php
+NumberInput::make('quantity')->label('Quantity')->required()->min(0),
+```
+
+| Method | What it does |
+| --- | --- |
+| `min(int\|float $min)` | The value must be at least `$min`. Also requires a number. |
+
+There is no `max()`.
+
+## Toggle
+
+An on/off switch. The value must be a JSON boolean: `1`, `"1"` and `"true"` are refused.
+
+```php
+Toggle::make('active')->label('Active'),
+```
+
+`required()` on a toggle only means the value must be sent: `false` passes.
+
+## Select
+
+One of a fixed list of options.
+
+```php
+Select::make('status')->label('Status')->options(ProductStatus::class)->required(),
+Select::make('size')->label('Size')->options(['s' => 'Small', 'm' => 'Medium', 'l' => 'Large']),
+```
+
+| Method | What it does |
+| --- | --- |
+| `options(array\|string $options)` | The choices: a backed enum class, a `value => label` array, or a list of `['value' => …, 'label' => …]` options. |
+
+An enum must be a backed enum that implements `Kabinet\HasLabel`. Its `label()` is what people read; its
+value is what the client sends and the column stores:
+
+```php
+use Kabinet\HasLabel;
+
+enum ProductStatus: string implements HasLabel
+{
+    case Draft = 'draft';
+    case Published = 'published';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Draft => 'Draft',
+            self::Published => 'Published',
+        };
+    }
+}
+```
+
+The server accepts only a listed value. Values are compared as text, so `7` matches the option `"7"`, but the
+value must still be a JSON string or integer.
+
+An option in the list form may carry `depends`: it applies only while the named parent fields hold one of the
+given values. Every parent it names must be in the field's `dependsOn()`, or the panel throws at boot. A
+blank parent allows none of these options. See [Resources](./resources#form) for an example.
+
+## CheckboxList
+
+Several of a fixed list of options, each with its own checkbox. The value is a JSON list of the ticked values,
+such as `["orders.view", "pages.reports"]`, so store it in a JSON column with an `array` cast.
+
+```php
+CheckboxList::make('channels')->label('Channels')->options(['email' => 'Email', 'sms' => 'SMS']),
+CheckboxList::make('permissions')->options([
+    ['value' => 'orders.view', 'label' => 'View', 'group' => 'Orders'],
+    ['value' => 'orders.update', 'label' => 'Update', 'group' => 'Orders'],
+]),
+CheckboxList::make('tags')->options(fn () => Tag::query()->orderBy('name')->pluck('name', 'id')->all()),
+```
+
+| Method | What it does |
+| --- | --- |
+| `options(array\|string\|Closure $options)` | The choices, as for `Select`. An option may carry a `group`, the heading it sits under; a group's own checkbox ticks or clears all of it. A closure is called on each request, for options from the database. |
+
+The server accepts only a list of listed values, each once. A stored `null` shows as none ticked.
+
+The value needn't be a column: a model mutator works too, and a create doesn't require it. The panel reads such a
+value from the model's `kabinetValues()` method, which returns them by key; they stay out of the model's own JSON.
+
+```php
+public function kabinetValues(): array
+{
+    return ['tag_ids' => $this->tags()->pluck('id')->map(fn ($id) => (string) $id)->all()];
+}
+```
+
+## Password
+
+A new password. The server never sends the stored one: the field's value is always `null`, and the input starts
+blank.
+
+```php
+Password::make('password')->label('Password'),
+```
+
+A password must be at least 8 characters. `null` or a blank one keeps the current password, so the model has to
+ignore them and hash what it gets:
+
+```php
+public function setPasswordAttribute(?string $password): void
+{
+    if ($password !== null && $password !== '') {
+        $this->attributes['password'] = Hash::make($password);
+    }
+}
+```
+
+A create still requires it when the column is `NOT NULL`.
+
+## RelationshipSelect
+
+A foreign key, picked from the related records. Options are searched on the server, at most 50 per
+search, ordered by the title column.
+
+```php
+RelationshipSelect::make('category_id')->relationship('category', 'name')->label('Category')->required(),
+RelationshipSelect::make('supplier_id')->relationship('supplier', 'name')->label('Supplier')
+    ->dependsOn(['category_id']),
+```
+
+| Method | What it does |
+| --- | --- |
+| `relationship(string $relationship, string $title)` | The model's belongs-to relation, and the related column people know a record by. |
+
+The user can only pick, and only save, a record that the related model's policy `scope` lets them see.
+With `dependsOn()`, each parent narrows the options by a column of the related table with the parent's
+name: `dependsOn(['category_id'])` keeps suppliers whose `category_id` equals the chosen category. A
+parent with no value narrows nothing.
+
+The value travels as a string, whatever the column type (see the protocol's rule on keys).
+
+::: warning
+`RelationshipSelect` needs a resource form. It doesn't work in an action form: submitting such a form
+throws.
+:::
+
+## Repeater
+
+A list of rows stored in one JSON column. Each row is edited by the repeater's own fields.
+
+```php
+Repeater::make('contacts')->label('Contacts')->fields([
+    TextInput::make('name')->label('Name')->required()->maxLength(100),
+    TextInput::make('phone')->label('Phone'),
+    Toggle::make('primary')->label('Primary'),
+])->minItems(1)->maxItems(5),
+```
+
+| Method | What it does |
+| --- | --- |
+| `fields(array $fields)` | The fields of one row. Required. |
+| `minItems(int $min)` | At least `$min` rows. |
+| `maxItems(int $max)` | At most `$max` rows. |
+
+A row field must be a `TextInput`, `MarkdownEditor`, `NumberInput`, `Select` or `Toggle`, with none of
+`visible`, `readonly`, `unique`, `sync`, `default`, `dependsOn` or `visibleWhen`. Anything else throws at boot.
+The column, the stored shape and the error keys (`contacts.1.name`) are described in
+[Resources](./resources#repeater).
+
+## FileUpload
+
+A record's file. The browser uploads the file first, on its own request, then the save names that upload.
+The column keeps the file's path on the panel's disk; the client sees only the file name. Saving `null`
+removes the file, and a replaced file is deleted once the save commits.
+
+```php
+FileUpload::make('spec_sheet')->label('Spec sheet')->accept(['.pdf', '.txt'])->maxSize(512 * 1024),
+```
+
+| Method | What it does |
+| --- | --- |
+| `accept(array $extensions)` | The extensions it takes, such as `['.pdf']`, compared without case. |
+| `maxSize(int $bytes)` | The largest file, in bytes. `FileUpload::MAX_SIZE` (10 MB) by default. |
+
+`accept()` is required: a `FileUpload` without it fails `validate()` when the app boots.
+
+Files are served as downloads. Only `.txt` and `.pdf` get their own content type; everything else is
+`application/octet-stream`. See [Files](./files) for storage, the upload flow and serving.
+
+## ImageUpload
+
+A `FileUpload` for an image: PNG, JPEG, GIF or WebP. It accepts `.png`, `.jpg`, `.jpeg`, `.gif` and `.webp`
+out of the box, and also checks the file's first bytes, so a renamed file that isn't one of these images is
+refused. Images are served inline, with the type their bytes show.
+
+```php
+ImageUpload::make('photo')->label('Photo')->maxSize(1024 * 1024),
+```
+
+It has the same `accept()` and `maxSize()` as `FileUpload`, with the same 10 MB default. Calling `accept()`
+replaces the extension list, but the byte check still allows only the four image types. See [Files](./files).
+
+## FileInput
+
+A file for an action's form. The form is sent as multipart data and the handler gets the uploaded file; a
+queued action gets the path where the file was kept on the panel's disk. Don't use it in a resource form;
+use `FileUpload` there.
+
+```php
+Action::standalone('import', function ($user, Builder $products, array $values) {
+    // $values['file'] is the uploaded file
+})->field(FileInput::make('file')->label('File')->required()->accept(['.csv', '.xlsx'])),
+```
+
+| Method | What it does |
+| --- | --- |
+| `accept(array $extensions)` | The extensions it takes. The file picker offers only those, and the server refuses others. |
+| `maxSize(int $bytes)` | The largest file, in bytes. `FileUpload::MAX_SIZE` (10 MB) by default. |
+
+The size limit isn't sent to the frontend: only the server checks it, after the file has arrived. Without
+`accept()`, any file type passes.
+
+## Validation
+
+Each method that the frontend sees in the schema, such as `required()`, `maxLength()` or `min()`, also adds
+the same check on the server. The frontend can't skip a rule, and the server never checks less than the
+schema says.
+
+The built-in rules:
+
+| Method | Rule | Message |
+| --- | --- | --- |
+| `required()` | present and not blank | The :attribute field is required. |
+| `maxLength($max)` | a string of at most `$max` characters | The :attribute field must not be greater than `$max` characters. |
+| `min($min)` | a number of at least `$min` | The :attribute field must be at least `$min`. |
+| `options(…)` | one of the options | The selected :attribute is invalid. |
+| `minItems($min)`, `maxItems($max)` | the number of rows | The :attribute field must have at least / not more than … items. |
+| `accept(…)`, `maxSize(…)` | the file's extension and size | see [Files](./files) |
+| `unique()` | no other row holds the value | The :attribute has already been taken. |
+
+`:attribute` is the field's label. A failed check is a `422` response with the message under the field's
+key. Each field gets at most one message: its rules run in the order you called the methods, and the first
+failure wins. The value's type (text, number, boolean) is checked after the rules.
+
+On an update, the server checks only the fields the request sends, plus the fields that read one of them
+through `dependsOn()` or `visibleWhen()`. An absent or blank value skips every rule except `required()`.
+
+### Required
+
+Blank means `null`, a string of only whitespace, an empty list, or a file that didn't arrive. On create a
+required field must be sent. On update it is checked only when the request sends it.
+
+A field can be required without `required()`. On create, a column that is `NOT NULL` with no database
+default and no preset must come from the user, so the server requires it rather than fail the insert. A
+`sync()` rule may also make a field required.
+
+### Unique
+
+`unique()` refuses a value that another row of the model's table already holds. On update, the record being
+edited doesn't count. It isn't in the schema: the user learns about it only when saving.
+
+In an action form there is no record, so name the model whose column it is:
+
+```php
+Action::record('duplicate', function ($user, Product $product, array $values) {
+    $product->replicate()->fill(['sku' => $values['sku']])->save();
+})
+    ->field(TextInput::make('sku')->label('SKU')->required()->maxLength(32)->unique(Product::class)),
+```
+
+In an action form, `unique()` with no model checks nothing.
+
+::: warning Unique checks the whole table
+The check reads the table directly. It ignores the policy `scope`, so it looks at every tenant's rows, and
+soft-deleted rows count too. In a multi-tenant app, a user who types a value learns whether it exists in
+another tenant. When values only need to be unique per tenant, enforce that with a unique index over the
+tenant column and the value, and leave `unique()` off.
+:::
+
+## Showing fields conditionally
+
+There are two kinds of conditions.
+
+`visible()` decides per user. The closure gets the signed-in user; when it returns `false`, the field is gone
+for them: not in the schema, not in the record they get, and any input for it is ignored.
+
+```php
+NumberInput::make('cost')->label('Cost')->visible(fn (User $user) => $user->role === Role::Admin),
+```
+
+`visibleWhen()` decides per form values. It takes an expression, written as nested arrays, that the browser
+evaluates as the user types. It is not JavaScript: it is a small tree that the server evaluates the same way
+on save.
+
+```php
+Select::make('status_reason')->label('Reason')->dependsOn(['status'])
+    ->visibleWhen(['op' => 'in', 'args' => [['field' => 'status'], ['value' => ['draft', 'archived']]]]),
+```
+
+A node is one of:
+
+| Node | Value |
+| --- | --- |
+| `['field' => 'status']` | the form's current value of `status`, `null` when absent |
+| `['value' => …]` | a literal |
+| `['op' => 'eq', 'args' => [$a, $b]]` | `true` when `$a` and `$b` are identical (no type juggling) |
+| `['op' => 'in', 'args' => [$a, $list]]` | `true` when `$a` is in `$list`, compared strictly |
+| `['op' => 'filled', 'args' => [$a]]` | `true` when `$a` is neither `null` nor `''` |
+| `['op' => 'not', 'args' => [$a]]` | `true` when `$a` is anything but `true` |
+| `['op' => 'and', 'args' => [$a, $b, …]]` | `true` when every argument is `true` |
+| `['op' => 'or', 'args' => [$a, $b, …]]` | `true` when any argument is `true` |
+
+The field shows only when the expression is exactly `true`. The panel checks the tree at boot: an unknown
+`op`, a wrong number of arguments, a field that isn't in the form, or a cycle between fields throws.
+
+While a field is hidden by its condition, it isn't validated, so a hidden `required()` field can't block a
+save. A hidden field is saved as `null`. That happens on every save of the record, so a value it had before is
+cleared.
+
+`visibleWhen()` hides a field; it is not access control. To keep a value from a user, use `visible()`.
+
+## Read-only fields
+
+`readonly()` takes a closure, not a boolean. The closure gets the signed-in user; when it returns `true`, the
+user sees the field and its value but can't change it.
+
+```php
+NumberInput::make('price')->label('Price')->readonly(fn (User $user) => $user->role !== Role::Editor),
+```
+
+The schema marks the field `readonly`, and the server ignores any input for it from that user, without
+validating it. To make a field read-only depending on the form's values, use a `sync()` rule that returns
+`['readonly' => true]` (see [Resources](./resources#form)).
+
+## Defaults
+
+`default()` sets the field's starting value in the create form:
+
+```php
+NumberInput::make('price')->label('Price')->min(0)->default(0),
+Select::make('status')->label('Status')->options(OrderStatus::class)->default(OrderStatus::Draft->value),
+```
+
+Pass the value as the client sends it: an enum's `->value`, not the case.
+
+The default is also what a create stores for a user who can't write the field, because `visible()` hides it
+from them or `readonly()` holds for them. Their input is ignored, so without a default the column would be left
+to the database. For a user who can write the field, the default is only a starting value: `required()` still
+applies.

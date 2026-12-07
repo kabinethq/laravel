@@ -1,0 +1,115 @@
+<?php
+
+namespace Kabinet\Laravel\Tests;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Kabinet\Laravel\Run;
+use Kabinet\Laravel\Tests\Fixtures\Post;
+use Kabinet\Laravel\Tests\Fixtures\User;
+
+/** `DiskFiles`: an upload waits in `kabinet_uploads`, bound to one user, model, record and field, until a save takes it. */
+final class FilesTest extends TestCase
+{
+    private const INVALID = ['message' => 'The upload is not valid.', 'errors' => ['attachment' => ['The upload is not valid.']]];
+
+    private User $ann;
+
+    private Post $alpha;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake(Run::DISK);
+        $this->ann = $this->signIn();
+        $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
+    }
+
+    public function test_an_upload_is_bound_to_its_user_model_record_and_field(): void
+    {
+        $upload = $this->upload($this->alpha)->assertCreated()->assertJsonPath('name', 'notes.txt')->json('upload');
+
+        $row = DB::table('kabinet_uploads')->where('id', $upload)->first();
+        $this->assertSame(['user_id' => (string) $this->ann->id, 'model' => Post::class, 'record_id' => (string) $this->alpha->id, 'field' => 'attachment'],
+            ['user_id' => $row->user_id, 'model' => $row->model, 'record_id' => $row->record_id, 'field' => $row->field]);
+        Storage::disk(Run::DISK)->assertExists($row->path);
+
+        // Another record of the same model doesn't take it.
+        $gamma = Post::create(['title' => 'Gamma', 'status' => 'draft', 'user_id' => $this->ann->id]);
+        $this->save($gamma, $upload)->assertUnprocessable()->assertExactJson(self::INVALID);
+    }
+
+    public function test_another_users_upload_is_not_valid(): void
+    {
+        $this->signIn($this->user('bob@example.test'));
+        $bobs = $this->post('/kabinet/resources/posts/fields/attachment/uploads', ['file' => UploadedFile::fake()->createWithContent('b.txt', 'b')])->assertCreated()->json('upload');
+        $this->assertNull(DB::table('kabinet_uploads')->where('id', $bobs)->value('record_id'));
+
+        $this->signIn($this->ann);
+        $this->postJson('/kabinet/resources/posts/records', ['values' => ['title' => 'New', 'status' => 'draft', 'attachment' => ['upload' => $bobs]]])
+            ->assertUnprocessable()->assertExactJson(self::INVALID);
+    }
+
+    public function test_an_upload_is_taken_once(): void
+    {
+        $upload = $this->upload($this->alpha)->json('upload');
+
+        $this->save($this->alpha, $upload)->assertOk()->assertJsonPath('values.attachment', 'notes.txt');
+        Storage::disk(Run::DISK)->assertExists($this->alpha->fresh()->attachment);
+        $this->assertDatabaseMissing('kabinet_uploads', ['id' => $upload]);
+
+        $this->save($this->alpha, $upload)->assertUnprocessable()->assertExactJson(self::INVALID);
+    }
+
+    public function test_pruning_removes_old_uploads_files_and_rows_and_keeps_new_ones(): void
+    {
+        $old = $this->upload($this->alpha)->json('upload');
+        $new = $this->upload($this->alpha)->json('upload');
+        DB::table('kabinet_uploads')->where('id', $old)->update(['created_at' => now()->subDays(2)]);
+
+        $this->artisan('kabinet:prune-uploads')->expectsOutput('Pruned 1 uploads.')->assertSuccessful();
+
+        $this->assertDatabaseMissing('kabinet_uploads', ['id' => $old]);
+        Storage::disk(Run::DISK)->assertMissing("uploads/{$old}");
+        $this->assertDatabaseHas('kabinet_uploads', ['id' => $new]);
+        Storage::disk(Run::DISK)->assertExists("uploads/{$new}/notes.txt");
+    }
+
+    public function test_pruning_removes_finished_runs_older_than_a_day_with_their_files(): void
+    {
+        $run = fn (string $status, string $age) => tap(Run::query()->create(['user_id' => (string) $this->ann->id, 'resource' => 'posts', 'action' => 'export', 'status' => $status, 'total' => 1, 'created_at' => now()->sub($age)]),
+            fn (Run $run) => Storage::disk(Run::DISK)->put("runs/{$run->id}/export.csv", 'a'));
+        $old = $run(Run::COMPLETED, '2 days');
+        $old->record(0, '1', null);
+        $new = $run(Run::COMPLETED, '1 hour');
+        $running = $run(Run::QUEUED, '2 days');
+
+        $this->artisan('kabinet:prune-uploads')->expectsOutput('Pruned 1 runs.')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing([$new->id, $running->id], Run::query()->pluck('id')->all());
+        $this->assertSame(0, DB::table('kabinet_run_outcomes')->count());
+        Storage::disk(Run::DISK)->assertMissing("runs/{$old->id}/export.csv");
+        Storage::disk(Run::DISK)->assertExists("runs/{$new->id}/export.csv");
+    }
+
+    public function test_uploads_are_throttled_at_30_a_minute(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->upload($this->alpha)->assertCreated();
+        }
+
+        $this->upload($this->alpha)->assertStatus(429)->assertHeader('Retry-After');
+    }
+
+    private function upload(Post $post): TestResponse
+    {
+        return $this->post("/kabinet/resources/posts/records/{$post->id}/fields/attachment/uploads", ['file' => UploadedFile::fake()->createWithContent('notes.txt', 'hello')]);
+    }
+
+    private function save(Post $post, string $upload): TestResponse
+    {
+        return $this->patchJson("/kabinet/resources/posts/records/{$post->id}", ['values' => ['attachment' => ['upload' => $upload]]]);
+    }
+}

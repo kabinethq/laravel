@@ -1,0 +1,188 @@
+# Actions
+
+## Introduction
+
+An action is a command a user runs from the panel: restock a product, deactivate a few suppliers, reprice
+everything in a list. You write only what happens to one record. The panel finds the record through the
+policy, checks access, validates the action's form and runs your code in a database transaction. See
+[concepts](/guide/concepts#actions) for the rules every backend follows.
+
+## Record and bulk actions
+
+To add a button to a record, return an `Action::record` from the resource's `actions()`. The handler gets
+the user, the record and the form's values.
+
+```php
+use Kabinet\Action;
+
+public function actions(): array
+{
+    return [
+        Action::record('restock', function ($user, Product $product, array $values) {
+            $product->increment('quantity', $values['amount']);
+        }),
+    ];
+}
+```
+
+To run the same code on every selected row, use `Action::bulk`. Each record is checked and run on its own,
+in its own transaction; one that fails doesn't stop the others.
+
+```php
+Action::bulk('deactivate', function ($user, Product $product) {
+    $product->active = false;
+    $product->save();
+})->confirm('Deactivate the selected products?'),
+```
+
+The answer counts the outcome: `{ total, succeeded, failed, failures }`. A user can also run a bulk action
+on every record the list matches, across all pages.
+
+For work on the list as a whole, use `Action::standalone`. Its handler gets a query of the records the user
+may see, narrowed by the list's filters:
+
+```php
+Action::standalone('restock_empty', function ($user, Builder $products, array $values) {
+    $count = $products->where('quantity', 0)->update(['quantity' => $values['amount']]);
+
+    return Effect::message("Restocked {$count} products.");
+}),
+```
+
+The options read the same on every kind:
+
+| Method | What it does |
+| --- | --- |
+| `label('Duplicate')` | the button's text; the name, capitalized, by default |
+| `confirm('Sure?')` | asks before running |
+| `group('More')` | shows the action in a dropdown with others of the group |
+| `destructive()` | shows it red |
+| `authorize(fn (User $user) => …)` | who may run it at all; others don't see it |
+| `ability('view')` | the policy ability checked per record; `update` by default |
+| `visible(fn (Product $product) => …)` | record actions only: which records it is for now |
+
+To refuse one record with a message the user sees, abort with a 4xx status in the handler:
+
+```php
+Action::record('discard', function ($user, Product $product) {
+    $product->status === ProductStatus::Draft || abort(403, 'Only drafts can be discarded.');
+    $product->delete();
+})->destructive()->confirm('Discard this draft?'),
+```
+
+::: tip
+`bulkDeletes()` on the resource adds the built-in bulk delete; it returns who may use it, or `null` for none.
+Export and import (CSV / XLSX) come with the kabinet Pro package `kabinet/import-export`: add their actions after
+the built-in ones.
+
+```php
+use Kabinet\ImportExport\{Export, Import};
+
+public function allActions(): array
+{
+    return [
+        ...parent::allActions(),
+        Export::action($this)->authorize(fn (User $user) => $user->can('export', Product::class)),
+        Import::action($this, fn (User $user) => $user->isEditor()),
+    ];
+}
+```
+:::
+
+When an action only makes sense for some records, say which with `visible()`. It gets the record; for the
+others the button is gone, and running it anyway is refused with a 403 before your handler runs, so the handler
+no longer checks the state itself:
+
+```php
+Action::record('ship', function ($user, Order $order) {
+    $order->status = OrderStatus::Shipped;
+    $order->save();
+})->visible(fn (Order $order) => $order->status === OrderStatus::Paid),
+```
+
+Each record tells the client which of its record actions this user may run on it now, as `can.actions`
+(`["ship"]` only for a paid order): who may run the action at all (`authorize`), the per-record policy ability
+(`ability`), that the record isn't in the trash, and `visible()`.
+
+## Action forms
+
+When an action needs input, add fields with `field()`. They are the same fields as in the resource form,
+with the same rules and the same per-user `visible()` and `readonly()`.
+
+```php
+Action::record('restock', function ($user, Product $product, array $values) {
+    $product->increment('quantity', $values['amount'], Arr::only($values, 'price'));
+})
+    ->field(NumberInput::make('amount')->label('Amount')->required()->min(1))
+    ->field(NumberInput::make('price')->label('New price')->min(0)
+        ->readonly(fn (User $user) => $user->role !== Role::Editor)),
+```
+
+The values are validated before anything runs; a bad one is a `422` for that field.
+
+## Queued actions
+
+A bulk action over many records can take longer than a request. Mark it `queued()`: the request only
+validates, answers `202` with a run id, and a queue worker does the work.
+
+```php
+Action::bulk('reprice', function ($user, Product $product, array $values) {
+    $product->price = intdiv($product->price * (100 + $values['percent']), 100);
+    $product->save();
+})
+    ->label('Change prices')
+    ->queued()
+    ->field(NumberInput::make('percent')->label('Percent')->required()->min(-90)),
+```
+
+The handler is the same as a normal bulk action's. Each record is one job in a Laravel job batch. The
+frontend polls `GET /kabinet/runs/{run}` for progress and gets a notification when the run finishes.
+
+You need a running worker:
+
+```sh
+php artisan queue:work
+```
+
+::: tip
+Each record is changed exactly once, even if a worker dies mid-run: the change and its outcome commit
+together, and a retried job skips records that are already done.
+:::
+
+A standalone action can be queued too. Its handler then also gets the `Kabinet\Run` and returns a
+`Kabinet\BulkResult`; the built-in export works this way and leaves its file on the run. A finished run and its file are deleted a day
+after the run started (`kabinet:prune-uploads`).
+
+::: warning
+Record actions can't be queued; `queued()` on one throws a `LogicException`.
+:::
+
+## Effects
+
+An action can tell the UI what to do next by returning a `Kabinet\Effect`. Without one, the UI just shows
+the updated record or list.
+
+```php
+Action::record('replicate', function ($user, Product $product, array $values) {
+    $copy = $product->replicate()->forceFill(['sku' => $values['sku'], 'quantity' => 0]);
+    $copy->save();
+
+    return Effect::open(ProductResource::NAME, $copy);
+})->field(TextInput::make('sku')->label('SKU')->required()->unique(Product::class)),
+```
+
+| Effect | What the UI does |
+| --- | --- |
+| `Effect::message('Done.')` | shows the message |
+| `Effect::open('products', $record)` | opens that record |
+| `Effect::download('label.txt', $contents)` | the browser saves the file |
+| `Effect::modal('Stock', 'KeyValue', ['items' => …])` | shows a frontend component in a dialog |
+| `Effect::event('prices.announced', [...])` | passes an event to your custom components |
+
+A record action answers with the record's envelope (`{ id, title, values, can, version }`) and its effect
+under `effect`; a standalone one answers `{ effect }`. If the handler deleted its record, the answer is a `deleted` effect and the UI leaves the page.
+
+::: tip
+A download only reads the record, so give it `->ability('view')`: everyone who may see the product may
+download its label.
+:::

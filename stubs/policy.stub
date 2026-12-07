@@ -1,0 +1,45 @@
+<?php
+
+namespace {{ namespace }};
+
+use {{ model }};
+use {{ user }};
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Who may do what with {{ plural }} in the panel, checked on the server for every request. Only users the
+ * panel's `allow` rule lets in get here: they may read, and nobody writes until you say who.
+ */
+class {{ class }}
+{
+    public function viewAny({{ userClass }} $user): bool
+    {
+        return true;
+    }
+
+    public function view({{ userClass }} $user, {{ modelClass }} ${{ variable }}): bool
+    {
+        return true;
+    }
+
+    public function create({{ userClass }} $user): bool
+    {
+        return false;
+    }
+
+    public function update({{ userClass }} $user, {{ modelClass }} ${{ variable }}): bool
+    {
+        return false;
+    }
+
+    public function delete({{ userClass }} $user, {{ modelClass }} ${{ variable }}): bool
+    {
+        return false;
+    }
+
+    /** `view` as a query condition: lists, search and bulk actions see only these. Must match `view`. */
+    public function scope({{ userClass }} $user, Builder $query): Builder
+    {
+        return $query;
+    }
+}

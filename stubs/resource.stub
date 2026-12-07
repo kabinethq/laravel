@@ -1,0 +1,33 @@
+<?php
+
+namespace {{ namespace }};
+
+use {{ model }};
+use Kabinet\Form\Form;
+use Kabinet\Form\TextInput;
+use Kabinet\Resource;
+use Kabinet\Table\Table;
+use Kabinet\Table\TextColumn;
+
+class {{ class }} extends Resource
+{
+    public const MODEL = {{ modelClass }}::class;
+
+    public const NAME = '{{ name }}';
+
+    public const LABEL = '{{ label }}';
+
+    public function form(): Form
+    {
+        return Form::make([
+            TextInput::make('name')->required()->maxLength(255),
+        ]);
+    }
+
+    public function table(): Table
+    {
+        return Table::make()->columns([
+            TextColumn::make('name')->sortable()->searchable(),
+        ]);
+    }
+}

@@ -1,0 +1,55 @@
+<?php
+
+namespace Kabinet\Laravel\Tests\Fixtures;
+
+use Kabinet\Action;
+use Kabinet\Form\FileUpload;
+use Kabinet\Form\Form;
+use Kabinet\Form\TextInput;
+use Kabinet\Resource;
+use Kabinet\Table\SelectFilter;
+use Kabinet\Table\Table;
+use Kabinet\Table\TextColumn;
+
+final class PostResource extends Resource
+{
+    public const MODEL = Post::class;
+
+    public const NAME = 'posts';
+
+    public const LABEL = 'Posts';
+
+    public function form(): Form
+    {
+        return Form::make([
+            TextInput::make('title')->label('Title')->required()->maxLength(100),
+            TextInput::make('status')->label('Status')->required(),
+            FileUpload::make('attachment')->label('Attachment')->accept(['.txt']),
+        ]);
+    }
+
+    public function table(): Table
+    {
+        return Table::make()
+            ->columns([
+                TextColumn::make('title')->label('Title')->sortable()->searchable(),
+                TextColumn::make('status')->label('Status'),
+            ])
+            ->filters([
+                SelectFilter::make('status')->label('Status')->options(['draft' => 'Draft', 'published' => 'Published']),
+            ]);
+    }
+
+    public function actions(): array
+    {
+        return [
+            Action::bulk('publish', fn (User $user, Post $post) => $post->update(['status' => 'published'])),
+            Action::bulk('archive', fn (User $user, Post $post) => $post->update(['status' => 'archived']))->queued(),
+        ];
+    }
+
+    public function presets(): array
+    {
+        return ['user_id' => fn (User $user) => $user->id];
+    }
+}

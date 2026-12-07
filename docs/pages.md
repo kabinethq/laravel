@@ -1,0 +1,156 @@
+# Pages and layout
+
+## Introduction
+
+A page is a screen of your own in the panel's menu, built from blocks: sections, grids, tabs, tables and
+metrics. You need one for a dashboard, or to put several resources' tables on one screen. Every block uses
+its resource's endpoints and policy, so a page needs no API of its own, and each user gets only the blocks
+they may see. See [concepts](/guide/concepts#pages).
+
+To add a page, extend `Kabinet\Page`, give it a name and a label, and return its blocks from `layout()`.
+Then register it with `->page(OverviewPage::class)` on the panel.
+
+```php
+use Kabinet\Block;
+use Kabinet\Page;
+
+class OverviewPage extends Page
+{
+    public const NAME = 'overview';
+
+    public const LABEL = 'Overview';
+
+    public const TITLE = 'Shop overview';   // the heading and browser tab; LABEL when absent
+
+    public const GROUP = ['Sales'];         // optional: menu groups, outermost first
+
+    public const ICON = 'chart-line';       // optional: an icon's name in the frontend's registry
+
+    public function layout(): array
+    {
+        return [
+            Block::section(
+                [Block::table('products', filters: ['status' => 'draft'], actions: ['reprice'])],
+                label: 'Drafts',
+                description: 'Products waiting to be published.',
+            ),
+            Block::grid([
+                Block::section([Block::table('categories')], label: 'Categories'),
+                Block::section([Block::table('suppliers')], label: 'Suppliers'),
+            ], columns: [1, 2]),
+            Block::tabs([
+                Block::tab('Published', [Block::table('products', filters: ['status' => 'published'])]),
+                Block::tab('Archived', [Block::table('products', filters: ['status' => 'archived'])]),
+            ]),
+        ];
+    }
+}
+```
+
+| Block | What it shows |
+| --- | --- |
+| `Block::section($children, label:, description:)` | blocks one after another, with a heading |
+| `Block::grid($children, columns:)` | blocks side by side |
+| `Block::tabs([Block::tab($label, $children), …])` | one tab at a time |
+| `Block::table($resource, filters:, actions:)` | a resource's list; `filters` are fixed and hidden, `actions` picks which actions it offers |
+| `Block::metric($name, table:)` | a metric of a resource |
+
+A user who may not view a resource doesn't get its blocks, and a section, grid or tab left empty disappears.
+
+::: warning
+Fixed `filters` only narrow the list for convenience; they are not a security boundary. What a user may see
+is the policy's `scope`.
+:::
+
+To show the page to some users only, override `allows()`:
+
+```php
+public function allows(object $user): bool
+{
+    return ProductResource::setsPrices($user);
+}
+```
+
+To link two tables, so that picking a row in one filters the other, give the first an `id` and the second a
+`master`. The selected category's key goes into the products table's `category_id` filter:
+
+```php
+Block::grid([
+    Block::table('categories', id: 'categories'),
+    Block::table('products', master: Block::master('categories', 'category_id')),
+]),
+```
+
+::: tip
+`Panel::validate()` checks every page at boot: unknown resources, actions, filters and `master` links fail
+the app's start, not a request.
+:::
+
+## Grid columns
+
+| Code | Result |
+| --- | --- |
+| `Block::grid($children)` | one row, a column per child |
+| `Block::grid($children, columns: 4)` | 4 equal columns, children wrap |
+| `Block::grid($children, columns: [2, 10])` | one row, a weight per child: 2/12 and 10/12 |
+
+When a user may not see a child, its weight goes with it and the row stays full. On narrow screens every
+block takes the whole row.
+
+## Metrics
+
+Metrics are numbers over a resource's records: totals, counts by status, records per day. Declare them on
+the resource with `metrics()`; each one only counts the records the user may see.
+
+```php
+use Kabinet\Metric\{PartitionMetric, ProgressMetric, TrendMetric, ValueMetric};
+
+public function metrics(): array
+{
+    return [
+        ValueMetric::make('new_products', fn (Builder $products) => $products->count())
+            ->label('New products')->ranges([7 => '7 days', 30 => '30 days']),
+        ValueMetric::make('stock_value', fn (Builder $products) => $products->sum(DB::raw('quantity * price')))
+            ->label('Stock value')->refresh(30)
+            ->authorize(fn (User $user) => $user->role !== Role::Viewer),
+        ProgressMetric::make('stock_goal', fn (Builder $products) => $products->sum('quantity'), 100)
+            ->label('Stock goal'),
+        PartitionMetric::make('products_by_status', 'status', ProductStatus::class)->label('By status'),
+        TrendMetric::make('products_per_day')->label('New products per day')->ranges([7 => '7 days']),
+    ];
+}
+```
+
+| Metric | Shows |
+| --- | --- |
+| `ValueMetric` | one number; with `ranges()`, also the period before |
+| `ProgressMetric` | a number against a target |
+| `PartitionMetric` | how many records have each option of a column |
+| `TrendMetric` | records per day of the range |
+
+`ranges()` takes days and labels and counts by `created_at`; pass another column as its second argument.
+`refresh()` reloads the card every N seconds; `prefix('€')` and `suffix(' pcs')` are shown around each of its
+numbers, with no space added. Metric names are global across the panel.
+
+To put metrics on a page, refer to them by name:
+
+```php
+Block::grid([
+    Block::metric('stock_value'),
+    Block::metric('new_products'),
+    Block::metric('products_by_status'),
+], columns: 3),
+```
+
+To make a metric count what a table on the same page shows, pass the table's `id`. Filter or search the
+list, and the cards follow:
+
+```php
+return [
+    Block::grid([
+        Block::metric('stock_value', table: 'products'),
+        Block::metric('products_by_status', table: 'products'),
+    ]),
+    Block::table('products', id: 'products'),
+];
+```

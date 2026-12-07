@@ -1,0 +1,214 @@
+# Laravel · PHP
+
+::: warning Not published yet
+The Composer packages `kabinet/*` are not released. The code on these pages comes from the packages in the
+repository and may change.
+:::
+
+| | |
+| --- | --- |
+| Framework | Laravel 9.52+ |
+| ORM | Eloquent |
+| Requires | PHP 8.3+, Laravel 9.52 – 13 |
+| Protocol | version 1.0, passes the conformance suite |
+
+## Introduction
+
+The PHP backend is a framework-free core, `kabinet/core`, and an adapter for your framework; this section is
+about `kabinet/laravel`. You describe your admin panel in PHP classes — resources, pages, actions — and the
+adapter serves it as a JSON API under `/kabinet` (the prefix is yours to change). The Vue frontend renders it. It speaks the
+same [protocol](/guide/protocol) as the Rust and Go backends, so the frontend works with it unchanged.
+
+- [Resources](./resources), with [Fields](./fields), [Tables](./tables) and [Infolist](./infolist)
+- [Files](./files)
+- [Actions](./actions)
+- [Pages and layout](./pages) and the [Menu](./menu)
+- [Notifications](./notifications)
+- [Authentication and security](./security)
+- [Plugins](./plugins)
+
+## Installation
+
+Nothing is on Packagist yet, so an app pulls the packages from a local checkout with Composer path
+repositories. The `versions` option gives them a version, because the packages have no git tags.
+
+```json
+{
+    "repositories": [
+        { "type": "path", "url": "../core", "options": { "symlink": true, "versions": { "kabinet/core": "0.1.0" } } },
+        { "type": "path", "url": "../laravel", "options": { "symlink": true, "versions": { "kabinet/laravel": "0.1.0" } } }
+    ],
+    "require": {
+        "kabinet/laravel": "^0.1"
+    }
+}
+```
+
+`kabinet/laravel` brings `kabinet/core`. Plugins are packages of their own, each with its own `path` repository
+entry like these.
+
+Then set the panel up:
+
+```sh
+php artisan kabinet:install
+php artisan migrate
+```
+
+`kabinet:install` creates:
+
+- `config/kabinet.php`, with the API prefix and the theme.
+- `app/Providers/KabinetServiceProvider.php`, which defines the panel. The command also registers it, in
+  `bootstrap/providers.php` (Laravel 11+) or in `config/app.php` (Laravel 9 and 10).
+- An empty `app/Kabinet` directory for your resources and pages.
+
+If a file already exists, the command leaves it alone.
+
+`migrate` adds the panel's tables, all named `kabinet_*`: `kabinet_runs` and `kabinet_run_outcomes` (queued
+actions), `kabinet_notifications` and `kabinet_uploads`; plugins may add theirs. Your own tables, `notifications`
+included, are left alone.
+
+The provider it creates looks like this:
+
+```php
+$this->app->singleton(Panel::class, fn () => (new Panel)
+    ->allow(fn (User $user) => in_array($user->email, [
+        // 'you@example.com',
+    ], true))
+    ->discover(app_path('Kabinet'), 'App\Kabinet')
+    ->validate());
+```
+
+- `allow()` says who may sign in. Until you add a rule, nobody can: your `users` table may hold customers too.
+  Replace the email list with a role check when you have roles. See [Authentication and
+  security](./security).
+- `discover()` registers every resource and page class in `app/Kabinet`. To control the order, list them with
+  `->resource(...)` and `->page(...)` instead. `SORT` sets the menu order either way.
+- `validate()` checks every page and action name when the app boots, so a typo fails at startup instead of on a
+  request.
+
+Make your first resource:
+
+```sh
+php artisan kabinet:resource Post            # app/Kabinet/PostResource.php for App\Models\Post
+php artisan kabinet:resource Post --model=Blog\\Article
+php artisan kabinet:page Reports             # app/Kabinet/ReportsPage.php
+```
+
+`kabinet:resource` also writes the model's policy (`app/Policies/PostPolicy.php`) if the model has none. The
+panel needs a policy for every model. The generated one lets panel users read and nobody write, and its
+`scope()` method narrows lists to what `view` allows. If the policy already exists, the command only reminds you
+that it needs a `scope()` method.
+
+Last, mount the [frontend](/guide/frontend).
+
+## What the package does
+
+The adapter's service provider is auto-discovered and does most of the wiring. This is what it brings and what
+is left to you:
+
+| What | Who |
+| --- | --- |
+| Routes under `/kabinet` (or your prefix), with the protocol version check and Laravel's `web` group (session, cookies, CSRF) | package |
+| A `kabinet` session guard on your default guard's user provider, or on a `kabinet` user provider if one is defined (unless you define your own guard) | package |
+| Sign-in: `login`, `me`, `logout`, `csrf-cookie` | package |
+| Migrations: `kabinet_runs`, `kabinet_run_outcomes`, `kabinet_notifications`, `kabinet_uploads` | package |
+| `kabinet:prune-uploads` (old uploads and finished runs), scheduled daily | package; you run Laravel's scheduler |
+| The menu, built from your resources and pages ([Menu](./menu)) | package; you may build or extend it |
+| The `Panel` with your resources, pages and `allow()` rule | you (`kabinet:install` creates it) |
+| A policy with a `scope()` method for every model in the panel | you (`kabinet:resource` creates one) |
+| `users`, `sessions`, `jobs`, `job_batches`, `failed_jobs` tables | you (a new Laravel app has them) |
+| A queue worker and a broadcasting server (Reverb, Pusher, Centrifugo), if you use them | you |
+
+Queued actions run on Laravel's queue with job batches. Set `QUEUE_CONNECTION` (for example `database`) and
+run `php artisan queue:work`. Actions that are not queued need no worker.
+
+Your user model needs Laravel's `Notifiable` trait: the panel's notifications are Laravel notifications,
+stored in the panel's own `kabinet_notifications` table (not the app's `notifications`). Those of finished queued
+runs are pushed at once; see [Notifications](./notifications) for your own.
+
+### Prefix
+
+The API lives under `/kabinet`. To mount it elsewhere, set `kabinet.prefix` in `config/kabinet.php`; tell the
+frontend the same (`createKabinet({ base: '/admin/api' })`):
+
+```php
+// config/kabinet.php
+return ['prefix' => '/admin/api'];
+```
+
+The client names the protocol it speaks in the `X-Kabinet-Protocol` header (`1.0`); a client of another major
+version gets a 426 before anything else.
+
+### Theme
+
+The panel opens in the device's look (`system`) with no switcher. Set `kabinet.theme` to start it `light` or
+`dark`, or to let users switch:
+
+```php
+// config/kabinet.php
+return ['theme' => ['default' => 'system', 'switcher' => true]];
+```
+
+Apart from the look, the panel has a visual theme: the frontend's theme plugins name theirs (such as `slate`).
+`name` is the one the panel opens in (`null`: the panel's default); `picker` lets users choose among the themes
+the frontend has, and their choice stays on their device. Without `picker`, `name` is the only theme:
+
+```php
+// config/kabinet.php
+return ['theme' => ['default' => 'system', 'name' => 'slate', 'picker' => true]];
+```
+
+### Realtime
+
+kabinet doesn't choose a realtime server: notifications go through Laravel's broadcasting with your default
+connection (`BROADCAST_CONNECTION`), and the bootstrap tells the frontend what that connection speaks. The
+frontend connects with the client you registered for it (`@kabinet/realtime-pusher`, `@kabinet/realtime-centrifugo`)
+and polls without one.
+
+| Driver | Bootstrap `realtime` | Auth endpoint (`{prefix}/broadcasting/auth`) |
+| --- | --- | --- |
+| `reverb`, `pusher` | `transport: pusher`, key, host, port, scheme; channel `private-kabinet.users.{id}` | Laravel's channel auth |
+| `centrifugo` | `transport: centrifugo`, WebSocket URL; channel `kabinet.users#{id}` | a connection token (JWT, `sub` = the user) |
+| anything else (`log`, `null`, Ably, …) | `null`: the frontend polls | — |
+
+Reverb: set `BROADCAST_CONNECTION=reverb` and run `php artisan reverb:start`.
+
+Centrifugo: install a broadcaster that registers the `centrifugo` driver (the demo uses
+`opekunov/laravel-centrifugo-broadcaster`) and add its connection. The package publishes; kabinet signs the
+connection token with `secret` and derives the WebSocket URL from `url`. Centrifugo needs user-limited channels
+(`channel.without_namespace.allow_user_limited_channels`):
+
+```php
+// config/broadcasting.php
+'centrifugo' => [
+    'driver' => 'centrifugo',
+    'url' => env('CENTRIFUGO_URL'),        // its HTTP API, e.g. http://127.0.0.1:8000
+    'secret' => env('CENTRIFUGO_SECRET'),  // client.token.hmac_secret_key
+    'apikey' => env('CENTRIFUGO_APIKEY'),  // http_api.key
+],
+```
+
+::: warning Current limits
+- The panel lives on the same origin as the frontend.
+- The panel's routes are closures, so `php artisan route:cache` does not work.
+:::
+
+## Running the demo
+
+The demo is a small shop back office in `php/laravel-demo`: products, categories and suppliers. The API runs on
+port 8310 and Reverb on 8370 (or Centrifugo from `docker-compose.yml` on 8400). It uses the database from the
+repository's `docker-compose.yml`; point `.env` at any database Laravel supports to use another.
+
+```sh
+cd php/laravel-demo
+composer install
+php artisan migrate:fresh --seed
+PHP_CLI_SERVER_WORKERS=4 php artisan serve --port=8310 --no-reload
+php artisan reverb:start --host=127.0.0.1 --port=8370
+php artisan queue:work --sleep=0.2
+vendor/bin/phpunit
+```
+
+Run the server, Reverb and the worker in separate terminals. For Centrifugo instead of Reverb, run
+`docker compose up -d --wait centrifugo` and start the server and the worker with `BROADCAST_CONNECTION=centrifugo`. The frontend for this backend is `js/demo` on
+port 5301.

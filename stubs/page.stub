@@ -1,0 +1,18 @@
+<?php
+
+namespace {{ namespace }};
+
+use Kabinet\Page;
+
+class {{ class }} extends Page
+{
+    public const NAME = '{{ name }}';
+
+    public const LABEL = '{{ label }}';
+
+    public function layout(): array
+    {
+        // Sections, grids, tabs, tables, metrics and your own Vue components: see Pages and layout.
+        return [];
+    }
+}

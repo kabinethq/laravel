@@ -1,0 +1,23 @@
+<?php
+
+namespace {{ namespace }};
+
+use {{ user }};
+use Illuminate\Support\ServiceProvider;
+use Kabinet\Panel;
+
+class KabinetServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(Panel::class, fn () => (new Panel)
+            // Who may sign in to the panel. Nobody until you say: your users table may hold customers too.
+            ->allow(fn ({{ userClass }} $user) => in_array($user->email, [
+                // 'you@example.com',
+            ], true))
+            // Every resource and page in app/Kabinet (`php artisan kabinet:resource Order`).
+            ->discover(app_path('Kabinet'), '{{ rootNamespace }}Kabinet')
+            // Checks every page and action name at boot: a typo fails here, not on a request.
+            ->validate());
+    }
+}
