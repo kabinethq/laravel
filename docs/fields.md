@@ -301,6 +301,14 @@ The value is `{ type, key }`: the resource's name and the record's key, or `null
 model's morph class, so a morph map works. When the types' keys differ (integers and UUIDs), make the id column a
 string. Each type's records are the ones its resource lists for the user: a record they can't see is invalid.
 
+To show the record in the table or on the view page, give a column or an entry the same types: it shows the
+record's title, or nothing when the user can't see it. It can't be sorted or searched.
+
+```php
+TextColumn::make('referrer')->label('Referred by')->morph(self::REFERRERS),
+TextEntry::make('referrer')->label('Referred by')->morph(self::REFERRERS),
+```
+
 ## Repeater
 
 A list of rows stored in one JSON column. Each row is edited by the repeater's own fields.
