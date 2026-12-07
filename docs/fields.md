@@ -232,6 +232,7 @@ RelationshipSelect::make('supplier_id')->relationship('supplier', 'name')->label
 | Method | What it does |
 | --- | --- |
 | `relationship(string $relationship, string $title)` | The model's belongs-to relation, and the related column people know a record by. |
+| `multiple()` | Picks several records of a many-to-many relation instead (see below). |
 
 The user can only pick, and only save, a record that the related model's policy `scope` lets them see.
 With `dependsOn()`, each parent narrows the options by a column of the related table with the parent's
@@ -239,6 +240,20 @@ name: `dependsOn(['category_id'])` keeps suppliers whose `category_id` equals th
 parent with no value narrows nothing.
 
 The value travels as a string, whatever the column type (see the protocol's rule on keys).
+
+### Several records: `multiple()`
+
+With `multiple()` the field edits a many-to-many relation (`BelongsToMany`): its value is the keys of the linked
+records, as a list of strings. It is no column: saving links the records picked and unlinks the rest, after the
+record itself is saved, so it works in a create form too.
+
+```php
+RelationshipSelect::make('products')->relationship('products', 'name')->label('Products')->multiple(),
+```
+
+The form shows, and a save unlinks, only records the related model's policy `scope` lets the user see: a link to
+a record they can't see stays. A save without the field leaves the links as they are. The panel checks at boot
+that the relation is many-to-many.
 
 ::: warning
 `RelationshipSelect` needs a resource form. It doesn't work in an action form: submitting such a form
