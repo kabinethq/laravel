@@ -65,6 +65,16 @@ Text. It has no methods of its own.
 TextEntry::make('description')->label('Description'),
 ```
 
+### HtmlEntry
+
+Formatted text from HTML, such as a [`RichEditor`](fields.md#richeditor)'s. The server sends only that
+editor's markup, whatever is in the column, and the panel shows it in its own shadow root: the page's styles
+don't change it and it can't change the page. It takes the theme's colours through its custom properties.
+
+```php
+HtmlEntry::make('about')->label('About'),
+```
+
 ### NumberEntry
 
 A number. It has no methods of its own; format it with `display` or a component.
