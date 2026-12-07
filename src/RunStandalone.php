@@ -41,13 +41,13 @@ final class RunStandalone implements ShouldQueue
         $resource = $panel->get($run->resource, $user);
         $action = $resource->action($run->action, [Action::STANDALONE], $user);
 
-        DB::transaction(function () use ($user, $resource, $action) {
+        DB::transaction(function () use ($panel, $user, $resource, $action) {
             // Locked: a twin of this job waits here, then finds the report.
             $run = Run::lockForUpdate()->findOrFail($this->run);
             if ($run->report !== null) {
                 return;
             }
-            $result = $action->work($user, $resource->listed($user, ListQuery::parse($this->query)), $this->values, $run);
+            $result = $action->work($user, $resource->listed($user, $panel->within($resource, ListQuery::parse($this->query), $user)), $this->values, $run);
             $run->forceFill(['total' => $result->total, 'report' => $result->jsonSerialize()])->save();
         });
 

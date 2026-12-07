@@ -198,7 +198,7 @@ use Kabinet\Block;
 public function pages(): array
 {
     $orders = Block::tabs([
-        Block::tab('Orders', [Block::table(OrderResource::NAME, recordFilter: 'customer_id', formMode: 'drawer')]),
+        Block::tab('Orders', [Block::relation('orders', OrderResource::NAME, formMode: 'drawer')]),
     ]);
 
     return [
@@ -214,6 +214,7 @@ public function pages(): array
 | `Block::infolist($resource)` | the record's entries |
 | `Block::actions($resource, $names)` | record actions of this record; a header or a footer by where it sits |
 | `Block::table($resource, recordFilter: …)` | another resource's records narrowed to this one |
+| `Block::relation($relation, $resource)` | the record's to-many relation; many-to-many with Attach and Detach |
 | `Block::section`, `Block::grid`, `Block::tabs` | layout around them |
 
 An `infolist` block belongs only on a resource's own view page, and only for a resource that has an

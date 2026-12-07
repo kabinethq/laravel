@@ -41,7 +41,7 @@ final class RunMatching implements ShouldQueue
             }
             $resource = $panel->get($run->resource, $user);
             $resource->action($run->action, [Action::BULK], $user);
-            $ids = Key::all($resource->listed($user, ListQuery::parse($this->query)));
+            $ids = Key::all($resource->listed($user, $panel->within($resource, ListQuery::parse($this->query), $user)));
             if ($ids === []) {
                 return true;
             }

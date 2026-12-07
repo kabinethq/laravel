@@ -53,6 +53,9 @@ final class Routes
                 self::handler('post', '/resources/{resource}/records/{id}/fields/{field}/uploads', 'upload');
             });
             self::handler('get', '/resources/{resource}/records/{id}/files/{field}', 'recordFile');
+            self::handler('get', '/resources/{resource}/records/{id}/relations/{relation}/options', 'relationOptions');
+            self::handler('post', '/resources/{resource}/records/{id}/relations/{relation}/attach', 'attach');
+            self::handler('post', '/resources/{resource}/records/{id}/relations/{relation}/detach', 'detach');
             self::handler('post', '/resources/{resource}/records/{id}/actions/{action}', 'recordAction');
             self::handler('post', '/resources/{resource}/actions/{action}', 'resourceAction');
             Route::get('/runs/{run}', [RunController::class, 'show']);

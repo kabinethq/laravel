@@ -424,6 +424,7 @@ Block::table('products', filters: ['status' => 'draft'], actions: ['reprice']),
 | `filters` | fixed `filter[…]` values the UI hides |
 | `actions` | which of the resource's actions the table offers; all when absent |
 | `recordFilter` | on a resource's view or edit page: the filter that gets the page record's key |
+| `Block::relation($relation, $resource)` | on a resource's view or edit page: the record's to-many relation, listed by `$resource` ([Relation managers](./resources#relation-managers)) |
 | `id` | names the table for other blocks: a detail table's `master`, a metric's `table` |
 | `master` | from `Block::master($id, $filter)`: the selected row of table `$id` goes into filter `$filter` |
 | `formMode` | `page`, `modal` or `drawer`: how records opened from this table show |
@@ -441,7 +442,7 @@ like any other filter. What a user may see is the policy's `scope`.
 drawer:
 
 ```php
-Block::table(OrderResource::NAME, recordFilter: 'customer_id', formMode: 'drawer'),
+Block::relation('orders', OrderResource::NAME, formMode: 'drawer'),
 ```
 
 ## The list request

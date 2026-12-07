@@ -377,7 +377,29 @@ A table may open its records differently from the resource's `FORM_MODE`: `formM
 own list and in a drawer from a customer's page:
 
 ```php
-Block::tabs([Block::tab('Orders', [Block::table(OrderResource::NAME, recordFilter: 'customer_id', formMode: 'drawer')])]),
+Block::tabs([Block::tab('Orders', [Block::relation('orders', OrderResource::NAME, formMode: 'drawer')])]),
 ```
+
+### Relation managers
+
+`Block::relation` lists a to-many relation of the page's record with another resource: its table, filters and
+actions, narrowed to the related records. Name the model's relation and the resource that lists its model; the
+panel reads the rest from the relation itself and checks both at boot.
+
+```php
+// Customer: public function orders(): HasMany
+'view' => [Block::infolist(self::NAME), Block::relation('orders', OrderResource::NAME)],
+
+// Product: public function suppliers(): BelongsToMany
+'edit' => [Block::form(self::NAME), Block::relation('suppliers', SupplierResource::NAME)],
+```
+
+- **Has-many** (and morph-many): **+ New** makes a record of the relation, its foreign key (and morph type) set by
+  the server.
+- **Many-to-many**: **Attach** links an existing record and **Detach** unlinks one; the record stays. Both need
+  `update` on the page's record, and offer only records the user may see in the other resource.
+
+The list is the other resource's own: its scope, its policies. `recordFilter` still works for a filter that
+isn't a relation.
 
 For two tables side by side, where picking a row in one filters the other, see [Pages](./pages).

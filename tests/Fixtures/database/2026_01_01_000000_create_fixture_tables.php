@@ -37,6 +37,8 @@ return new class extends Migration
         Schema::create('notes', function (Blueprint $table) {
             $table->id();
             $table->string('body');
+            // What it is a note on, if anything: a post's notes are a morph-many relation.
+            $table->nullableMorphs('noteable');
         });
 
         Schema::create('meetings', function (Blueprint $table) {
