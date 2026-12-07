@@ -158,6 +158,14 @@ return ['timezone' => 'Europe/Kyiv'];
 A field's own `timezone()` wins over it. Either only changes what the user sees and types: the protocol still
 carries UTC, and the database the app's time zone (`app.timezone`). Days are never shifted.
 
+### Language
+
+The panel speaks the app's language, `app.locale`: the bootstrap names it, and the frontend shows its own text
+(buttons, the pager, dialogs) in it when a language pack for it is installed ([languages](https://kabinethq.com/guide/frontend#languages)). The
+messages the package itself sends (validation, upload refusals, "Not Found") go through `__()`, so a JSON file in
+`lang/` translates them; Ukrainian ships with the package. Labels and options are yours: pass them through
+`__()` as any other text.
+
 ### Realtime
 
 kabinet doesn't choose a realtime server: notifications go through Laravel's broadcasting with your default

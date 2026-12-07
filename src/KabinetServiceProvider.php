@@ -25,6 +25,8 @@ use Kabinet\Laravel\Ports\EloquentRelations;
 use Kabinet\Laravel\Ports\GateAccess;
 use Kabinet\Laravel\Ports\JobQueue;
 use Kabinet\Laravel\Ports\LaravelEvents;
+use Kabinet\Laravel\Ports\LaravelTranslator;
+use Kabinet\English;
 use Kabinet\Validation\ValidationError;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -54,12 +56,14 @@ final class KabinetServiceProvider extends ServiceProvider
         $theme = $this->app['config']->get('kabinet.theme', []);
         Backend::theme($theme['default'] ?? 'system', $theme['switcher'] ?? false, $theme['name'] ?? null, $theme['picker'] ?? false);
         Backend::timezone($this->app['config']->get('kabinet.timezone'));
+        Backend::translateWith(new LaravelTranslator);
     }
 
     public function boot(): void
     {
         $this->defineGuard();
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadJsonTranslationsFrom(English::TRANSLATIONS);
 
         $kernel = $this->app->make(Kernel::class);
         // Panel errors are JSON whatever the Accept header says, unknown routes under the prefix too:
@@ -126,13 +130,13 @@ final class KabinetServiceProvider extends ServiceProvider
         // Laravel's own 422: `message` the first error, "(and N more errors)".
         $handler->renderable(fn (ValidationError $invalid, Request $request) => $handler->render($request, ValidationException::withMessages($invalid->errors())));
         $handler->renderable(fn (HttpError $error) => response()->json(
-            ['message' => $error->getMessage() ?: Response::$statusTexts[$error->status]],
+            ['message' => Backend::translator()->translate($error->getMessage() ?: Response::$statusTexts[$error->status])],
             $error->status,
         ));
         $handler->renderable(fn (HttpExceptionInterface $e, Request $request) => ExpectsJson::isPanel($request) ? response()->json(
             ['message' => $e->getPrevious() instanceof TokenMismatchException || $e instanceof ThrottleRequestsException
-                ? $e->getMessage()
-                : Response::$statusTexts[$e->getStatusCode()]],
+                ? __($e->getMessage())
+                : Backend::translator()->translate(Response::$statusTexts[$e->getStatusCode()])],
             $e->getStatusCode(),
             $e->getHeaders(),
         ) : null);
