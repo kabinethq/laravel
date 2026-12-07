@@ -93,7 +93,8 @@ final class KabinetServiceProvider extends ServiceProvider
         if (! $this->app->routesAreCached()) {
             // `web`: cookies, the session and CSRF, as for any Laravel SPA on the same site. `CheckProtocol` before
             // it: a client of another protocol gets a 426 before a 401 or a 419 (not in the priority list, so it stays first).
-            Route::middleware([CheckProtocol::class, 'web'])->group(Routes::register(...));
+            // `kabinet.domain`: the panel on a host of its own (`admin.example.com`); null serves it on any.
+            Route::middleware([CheckProtocol::class, 'web'])->domain(config('kabinet.domain'))->group(Routes::register(...));
         }
     }
 

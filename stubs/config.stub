@@ -4,6 +4,9 @@ return [
     // Where the panel's JSON API lives. Tell the frontend the same: createKabinet({ base: '/kabinet' }).
     'prefix' => '/kabinet',
 
+    // The host the panel is served on, such as env('KABINET_DOMAIN') = 'admin.example.com'; null: any.
+    'domain' => null,
+
     // The look the panel opens in (`system`, `light`, `dark`), and whether users may switch it; the visual
     // theme it opens in (a frontend theme plugin's name, `null`: the panel's default), and whether users may pick another.
     'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false],

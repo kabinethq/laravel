@@ -123,6 +123,17 @@ frontend the same (`createKabinet({ base: '/admin/api' })`):
 return ['prefix' => '/admin/api'];
 ```
 
+To serve the panel on a host of its own, set `kabinet.domain`: its routes then answer on that host only. As
+for any Laravel route domain, `{tenant}.example.com` works too:
+
+```php
+// config/kabinet.php
+return ['domain' => env('KABINET_DOMAIN')]; // admin.example.com
+```
+
+The session cookie must reach that host: with the frontend on another subdomain, set `SESSION_DOMAIN` (for example
+`.example.com`) and `SANCTUM_STATEFUL_DOMAINS` if you use Sanctum.
+
 The client names the protocol it speaks in the `X-Kabinet-Protocol` header (`1.0`); a client of another major
 version gets a 426 before anything else.
 
