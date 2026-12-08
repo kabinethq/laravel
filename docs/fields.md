@@ -34,6 +34,9 @@ A field or column may edit one key of a JSON column: `TextInput::make('options->
 column (`'options' => 'array'`); Eloquent writes only that key and keeps the rest. Columns sort and search by it
 as by any column. Deeper keys chain: `options->phone->ext`.
 
+A key in JSON may hold null, so an empty field stores null there. `NumberInput` shows a number stored as text
+(`"1"`) as the number, and saves it back as one.
+
 ## Shared options
 
 Every field has these methods.

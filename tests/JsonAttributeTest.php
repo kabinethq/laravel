@@ -37,6 +37,19 @@ final class JsonAttributeTest extends TestCase
         $this->assertSame(['First'], $titles('search=205'));
     }
 
+    public function test_a_number_stored_as_text_is_edited_as_a_number(): void
+    {
+        $ann = $this->signIn();
+        $post = Post::create(['title' => 'First', 'status' => 'draft', 'user_id' => $ann->id, 'options' => ['sip' => '101', 'priority' => '1']]);
+        $url = self::RECORDS."/{$post->id}";
+
+        $this->assertSame(1, $this->getJson($url)->assertOk()->json('values')['options->priority']);
+        $this->patchJson($url, ['values' => ['options->priority' => 2]])->assertOk();
+        $this->assertSame(['sip' => '101', 'priority' => 2], $post->fresh()->options);
+        $this->patchJson($url, ['values' => ['options->priority' => null]])->assertOk();
+        $this->assertSame(['sip' => '101', 'priority' => null], $post->fresh()->options);
+    }
+
     public function test_a_json_column_is_edited_as_formatted_json_text(): void
     {
         $ann = $this->signIn();

@@ -3,6 +3,7 @@
 namespace Kabinet\Laravel\Tests\Fixtures;
 
 use Kabinet\Form\Form;
+use Kabinet\Form\NumberInput;
 use Kabinet\Form\TextInput;
 use Kabinet\Resource;
 use Kabinet\Table\Table;
@@ -19,7 +20,11 @@ final class PostOptionsResource extends Resource
 
     public function form(): Form
     {
-        return Form::make([TextInput::make('title')->required(), TextInput::make('options->sip')->required()->minLength(3)]);
+        return Form::make([
+            TextInput::make('title')->required(),
+            TextInput::make('options->sip')->required()->minLength(3),
+            NumberInput::make('options->priority'),
+        ]);
     }
 
     public function table(): Table
