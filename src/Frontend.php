@@ -13,7 +13,7 @@ use Kabinet\Backend;
 final class Frontend
 {
     /** The `@kabinet/vue` release this package's API speaks with. */
-    public const VERSION = '0.2.4';
+    public const VERSION = '0.2.6';
 
     /** Under `public/`: the downloaded panel, and in `.version` which release it is. */
     public const DIRECTORY = 'vendor/kabinet';
@@ -78,7 +78,7 @@ final class Frontend
             'base' => Backend::prefix(),
             'path' => '/'.trim((string) config('kabinet.path'), '/'),
             'locale' => app()->getLocale(),
-            'plugins' => config('kabinet.plugins', []),
+            'plugins' => [...Plugin::urls(), ...config('kabinet.plugins', [])],
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $e = fn (string $value) => htmlspecialchars($value, ENT_QUOTES);
 

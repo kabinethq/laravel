@@ -6,6 +6,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Http;
 use Kabinet\Kabinet;
 use Kabinet\Laravel\Frontend;
+use Kabinet\Laravel\Plugin;
 use PharData;
 
 /** `kabinet:install`, `kabinet:resource` and `kabinet:page`, run in Testbench's app skeleton, put back after. */
@@ -28,6 +29,7 @@ final class CommandsTest extends TestCase
         }
         (new Filesystem)->deleteDirectory(app_path('Kabinet'));
         (new Filesystem)->deleteDirectory(public_path(Frontend::DIRECTORY));
+        (new Filesystem)->deleteDirectory(public_path(Plugin::DIRECTORY));
         parent::tearDown();
     }
 
@@ -47,7 +49,7 @@ final class CommandsTest extends TestCase
 
         $this->artisan('kabinet:install')->assertSuccessful();
 
-        $this->assertSame(['prefix' => '/kabinet', 'domain' => null, 'path' => null, 'frontend' => 'local', 'version' => null, 'plugins' => [], 'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false]], require config_path('kabinet.php'));
+        $this->assertSame(['prefix' => '/kabinet', 'domain' => null, 'path' => null, 'frontend' => 'local', 'version' => null, 'plugins' => [], 'registry' => ['url' => null, 'token' => null], 'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false]], require config_path('kabinet.php'));
         $provider = file_get_contents(app_path('Providers/KabinetServiceProvider.php'));
         $this->assertStringContainsString("->discover(app_path('Kabinet'), 'App\\Kabinet')", $provider);
         $this->assertStringContainsString('->allow(fn (User $user) => in_array($user->email, [', $provider);
@@ -125,6 +127,54 @@ final class CommandsTest extends TestCase
         $this->artisan('kabinet:install')->expectsOutputToContain('loads from a CDN')->assertSuccessful();
 
         $this->assertNull(Frontend::downloaded());
+    }
+
+    public function test_a_plugin_is_installed_from_its_registry_listed_and_removed(): void
+    {
+        $tarball = $this->tarball(['package/dist/plugin/plugin.json' => '{"name":"tabs"}', 'package/dist/plugin/index.js' => 'tabs']);
+        config(['kabinet.registry' => ['url' => 'https://npm.example.test', 'token' => 'secret']]);
+        Http::fake([
+            // Not in the app's registry: npmjs.org has it.
+            'npm.example.test/@kabinet/tinymce' => Http::response(null, 404),
+            'npm.example.test/@kabinet/tabs' => ['dist-tags' => ['latest' => '0.1.1'], 'versions' => [
+                '0.1.1' => ['dist' => ['tarball' => 'https://npm.example.test/tabs.tgz', 'integrity' => 'sha512-'.base64_encode(hash('sha512', $tarball, true))],
+                    // Laravel is there already: nothing to require.
+                    'kabinet' => ['composer' => 'laravel/framework']],
+            ]],
+            'npm.example.test/tabs.tgz' => $tarball,
+            'registry.npmjs.org/@kabinet/tinymce' => ['versions' => ['0.1.0' => ['dist' => [
+                'tarball' => 'https://registry.npmjs.org/tinymce.tgz', 'integrity' => 'sha512-'.base64_encode(hash('sha512', $tarball, true)),
+            ]]]],
+            'registry.npmjs.org/tinymce.tgz' => $tarball,
+        ]);
+
+        $this->artisan('kabinet:plugin install @kabinet/tabs')
+            ->expectsOutputToContain('Installed @kabinet/tabs 0.1.1')
+            ->expectsOutputToContain('laravel/framework is installed already')
+            ->assertSuccessful();
+        $this->artisan('kabinet:plugin install @kabinet/tinymce@^0.1')->expectsOutputToContain('Installed @kabinet/tinymce 0.1.0')->assertSuccessful();
+
+        $this->assertSame('tabs', file_get_contents(public_path(Plugin::DIRECTORY.'/kabinet-tabs/index.js')));
+        Http::assertSent(fn ($request) => $request->url() === 'https://npm.example.test/tabs.tgz' && $request->hasHeader('Authorization', 'Bearer secret'));
+        Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://registry.npmjs.org') && $request->hasHeader('Authorization'));
+        $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tabs').'/', asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/'], Plugin::urls());
+        $this->artisan('kabinet:plugin list')->expectsOutputToContain('@kabinet/tabs')->assertSuccessful();
+
+        $this->artisan('kabinet:plugin remove @kabinet/tabs')->expectsOutputToContain('composer remove laravel/framework')->assertSuccessful();
+        $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/'], Plugin::urls());
+    }
+
+    public function test_a_plugin_whose_download_does_not_match_its_hash_is_not_installed(): void
+    {
+        Http::fake([
+            'registry.npmjs.org/@kabinet/tabs' => ['dist-tags' => ['latest' => '0.1.1'], 'versions' => ['0.1.1' => ['dist' => [
+                'tarball' => 'https://registry.npmjs.org/tabs.tgz', 'integrity' => 'sha512-AAAA',
+            ]]]],
+            'registry.npmjs.org/tabs.tgz' => $this->tarball(['package/dist/plugin/plugin.json' => '{}']),
+        ]);
+
+        $this->artisan('kabinet:plugin install @kabinet/tabs')->expectsOutputToContain('does not match')->assertFailed();
+        $this->assertSame([], Plugin::urls());
     }
 
     /** @param array<string, string> $files */

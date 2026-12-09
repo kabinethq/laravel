@@ -53,6 +53,7 @@ Every field has these methods.
 | `createOnly()` | Writable on create, read-only once the record is saved. See [Read-only fields](#read-only-fields). |
 | `visible(Closure $visible)` | Users for whom the closure returns `false` don't get the field at all. See [Showing fields conditionally](#showing-fields-conditionally). |
 | `visibleWhen(array $expr)` | Shows the field only while an expression over the form's values holds. See [Showing fields conditionally](#showing-fields-conditionally). |
+| `whenHidden(Closure $value)` | What a save writes while `visibleWhen` hides the field; without it, what it holds stays. |
 | `default(mixed $value)` | The create form's starting value. See [Defaults](#defaults). |
 | `dependsOn(array $keys)` | The fields whose values narrow this field's options, by key or as key => related column. See [RelationshipSelect](#relationshipselect). |
 | `sync(array $on, Closure $rule)` | A state only the server can work out: `readonly`, `required`, `value`. Record forms only. See [Resources](./resources#form). |
@@ -283,6 +284,15 @@ public function setPasswordAttribute(?string $password): void
 ```
 
 A create still requires it when the column is `NOT NULL`.
+
+It suits any secret the app stores but never shows, such as another service's token, kept encrypted by a cast.
+`minLength()` changes the 8 (`0` takes any length), and `multiline()` edits it in a textarea that keeps line
+breaks, for a PEM key. A textarea can't mask what is typed.
+
+```php
+Password::make('options->token')->minLength(0),
+Password::make('options->signing_key')->multiline(),
+```
 
 ## RelationshipSelect
 
@@ -601,10 +611,16 @@ A node is one of:
 The field shows only when the expression is exactly `true`. The panel checks the tree at boot: an unknown
 `op`, a wrong number of arguments, a field that isn't in the form, or a cycle between fields throws.
 
-While a field is hidden by its condition, it isn't validated, so a hidden `required()` field can't block a
-save. A hidden field is saved as `null`. That happens on every save of the record, so a value it had before is
-cleared. Two fields keep what they hold instead: a file field keeps its file, and a many-to-many
-field (`multiple()`) its links. Either way, a value sent for a hidden field is ignored.
+While a field is hidden by its condition it takes no part in a save: it isn't validated, so a hidden `required()`
+field can't block one, a value sent for it is ignored, and what it holds stays as stored. A JSON key
+(`options->client_id`) gets no empty key either. `whenHidden()` says what to write instead, on every save while
+it is hidden: `null` to clear a value that no longer applies. It gets the record saved, `null` on a create.
+
+```php
+Select::make('status_reason')
+    ->visibleWhen(['op' => 'in', 'args' => [['field' => 'status'], ['value' => ['draft', 'archived']]]])
+    ->whenHidden(fn () => null),
+```
 
 `visibleWhen()` hides a field; it is not access control. To keep a value from a user, use `visible()`.
 

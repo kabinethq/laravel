@@ -18,8 +18,12 @@ return [
     // Which @kabinet/vue release: exact ('0.2.1') or a range ('^0.2.1'); null: the one this package speaks with.
     'version' => null,
 
-    // More runtime plugins for the prebuilt panel: folders with a plugin.json, such as '/plugins/tabs/'.
+    // More runtime plugins for the prebuilt panel: folders with a plugin.json, such as '/plugins/tabs/'. The ones
+    // `php artisan kabinet:plugin install` puts in public/vendor/kabinet-plugins load without being listed here.
     'plugins' => [],
+
+    // Where kabinet:plugin and kabinet:install look for packages before npmjs.org, and the token it takes.
+    'registry' => ['url' => env('KABINET_REGISTRY'), 'token' => env('KABINET_REGISTRY_TOKEN')],
 
     // The look the panel opens in (`system`, `light`, `dark`), and whether users may switch it; the visual
     // theme it opens in (a frontend theme plugin's name, `null`: the panel's default), and whether users may pick another.

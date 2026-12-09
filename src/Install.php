@@ -3,12 +3,8 @@
 namespace Kabinet\Laravel;
 
 use Illuminate\Console\Command;
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Kabinet\Kabinet;
-use PharData;
 use Throwable;
 
 /**
@@ -66,7 +62,7 @@ final class Install extends Command
 
     /**
      * The prebuilt panel into `public/vendor/kabinet`: the release `kabinet.version` names (a range resolves to its
-     * newest), `@kabinet/vue`'s npm tarball checked against the registry's hash. Without it the panel still loads,
+     * newest), `@kabinet/vue`'s npm tarball checked against the registry's hash (see Npm). Without it the panel still loads,
      * from a CDN.
      */
     private function frontend(): void
@@ -74,35 +70,17 @@ final class Install extends Command
         if (config('kabinet.frontend', 'local') !== 'local') {
             return;
         }
-        $temporary = sys_get_temp_dir().'/kabinet-'.Str::random(8);
-        $files = new Filesystem;
         try {
-            // npm's own list: a CDN's may not know a release published minutes ago.
-            $versions = Http::accept('application/vnd.npm.install-v1+json')->get('https://registry.npmjs.org/@kabinet/vue')->throw()->json('versions');
-            $version = Frontend::newest(array_keys($versions), Frontend::version())
-                ?? throw new \RuntimeException('no release matches '.Frontend::version());
-            if (Frontend::downloaded() === $version) {
+            $release = Npm::release('@kabinet/vue', Frontend::version());
+            if (Frontend::downloaded() === $release['version']) {
                 return;
             }
-            $dist = $versions[$version]['dist'];
-            $tarball = Http::get($dist['tarball'])->throw()->body();
-            [$algorithm, $hash] = explode('-', $dist['integrity'], 2);
-            if (! hash_equals($hash, base64_encode(hash($algorithm, $tarball, true)))) {
-                throw new \RuntimeException('the download does not match the registry\'s hash');
-            }
-            $files->ensureDirectoryExists($temporary);
-            file_put_contents("{$temporary}/vue.tgz", $tarball);
-            (new PharData("{$temporary}/vue.tgz"))->extractTo($temporary);
-            file_put_contents("{$temporary}/package/dist/.version", $version);
             $target = public_path(Frontend::DIRECTORY);
-            $files->deleteDirectory($target);
-            $files->ensureDirectoryExists(dirname($target));
-            $files->moveDirectory("{$temporary}/package/dist", $target);
-            $this->components->info("Downloaded the panel {$version} to public/".Frontend::DIRECTORY.'.');
+            Npm::unpack($release['dist'], 'dist', $target);
+            file_put_contents("{$target}/.version", $release['version']);
+            $this->components->info("Downloaded the panel {$release['version']} to public/".Frontend::DIRECTORY.'.');
         } catch (Throwable $e) {
             $this->components->warn("The panel was not downloaded ({$e->getMessage()}): it loads from a CDN until you run kabinet:install again.");
-        } finally {
-            $files->deleteDirectory($temporary);
         }
     }
 

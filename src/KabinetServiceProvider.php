@@ -87,7 +87,7 @@ final class KabinetServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([Install::class, MakeResource::class, MakePage::class, PruneUploads::class]);
+            $this->commands([Install::class, Plugin::class, MakeResource::class, MakePage::class, PruneUploads::class]);
         }
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(PruneUploads::class)->daily());
 

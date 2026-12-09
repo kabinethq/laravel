@@ -173,6 +173,20 @@ provider: for an app that builds its panel its own way, and for a deploy step.
 
 `plugins` adds runtime plugins (`['/plugins/tabs/']`: folders with a `plugin.json`); they need no rebuild either.
 
+`kabinet:plugin` installs a runtime plugin from npm, no Node needed:
+
+```sh
+php artisan kabinet:plugin install @kabinet/tinymce        # the newest release; @kabinet/tinymce@^0.1 for a range
+php artisan kabinet:plugin list
+php artisan kabinet:plugin remove @kabinet/tinymce
+```
+
+It puts the plugin in `public/vendor/kabinet-plugins`, checked against the registry's hash, and the panel loads it
+without being listed in `plugins`. A plugin with a backend part names it in its `package.json`
+(`"kabinet": {"composer": "vendor/package"}`), and `install` requires that package unless the app has it already.
+`remove` leaves the backend part to you. `registry` (`url`, `token`; `KABINET_REGISTRY`, `KABINET_REGISTRY_TOKEN`)
+is asked first, then npmjs.org: a private registry needs to hold only the packages that are not public.
+
 ### Theme
 
 The panel opens in the device's look (`system`) with no switcher. Set `kabinet.theme` to start it `light` or
@@ -216,8 +230,15 @@ return ['rich_text' => ['disallow' => ['elements' => ['img'], 'attributes' => ['
 // or: ['allow' => ['elements' => ['div'], 'attributes' => ['class']]], or ['raw' => true]
 ```
 
-A wrong shape, or something that runs in `allow`, fails the boot. Without Laravel's config:
-`$kabinet->richText([...])`, the same array.
+`component` names the editor of every `RichEditor` without its own `->component(...)`, with its props, such as
+the [TinyMCE plugin](/plugins/tinymce):
+
+```php
+return ['rich_text' => ['component' => ['kabinet/TinyMce', ['license_key' => 'gpl']]]];
+```
+
+A wrong shape, something that runs in `allow`, or a component not named `vendor/Component` fails the boot.
+Without Laravel's config: `$kabinet->richText([...])`, the same array.
 
 ### Language
 
