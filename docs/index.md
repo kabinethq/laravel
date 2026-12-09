@@ -6,10 +6,13 @@
 
 | | |
 | --- | --- |
-| Framework | Laravel 9.52+ |
+| Framework | Laravel 9.52+ (0.x); 13+ from 1.0 |
 | ORM | Eloquent |
 | Requires | PHP 8.3+, Laravel 9.52 – 13 |
 | Protocol | version 1.0, passes the conformance suite |
+
+Why so old a Laravel: 0.x runs next to the admin panel you have now, so you can move to kabinet first and upgrade
+Laravel later, not both at once. 1.0 will need Laravel 13.
 
 ## Introduction
 
