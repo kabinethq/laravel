@@ -33,6 +33,8 @@ class SupplierResource extends Resource
     public const SORT = 10;                 // optional: its place in the menu among its siblings, lower first (see Menu)
     public const FORM_MODE = 'modal';       // page (default), modal or drawer
     public const SEARCH_TITLE = 'name';     // a table column: adds the resource to global search
+    public const MENU = false;              // optional: keep it out of the menu built from resources
+    public const READONLY = true;           // optional: no create or edit, whatever the policy says
 
     public function form(): Form
     {
@@ -336,6 +338,9 @@ class ProductPolicy
 A model without a policy `scope` method can't be listed: the panel refuses rather than show every row.
 `scope` must select exactly the records `view` allows.
 :::
+
+`READONLY` refuses `create` and `update` before the policy is asked: no create button, no edit form, no import.
+`delete` and actions still go to the policy, so a read-only resource can still have actions that change records.
 
 To hide a field from some users, or let them see it without changing it, pass a check to `visible()` or
 `readonly()`:

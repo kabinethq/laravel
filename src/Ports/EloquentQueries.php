@@ -58,8 +58,16 @@ final class EloquentQueries implements Queries
         });
     }
 
-    public function orderBy(object $query, string $column, bool $descending = false): void
+    public function orderBy(object $query, string $column, bool $descending = false, ?Closure $scope = null): void
     {
+        if (str_contains($column, '.')) {
+            // `(select title from topics where topics.id = posts.topic_id)`: what `whereHas` builds, so a relation
+            // to the model's own table gets its alias too.
+            [$name, $title] = explode('.', $column, 2);
+            $relation = $query->getModel()->{$name}();
+            $related = $relation->getRelated()->newQuery();
+            $column = $relation->getRelationExistenceQuery($scope === null ? $related : $scope($related), $query, [$title]);
+        }
         $query->orderBy($column, $descending ? 'desc' : 'asc');
     }
 

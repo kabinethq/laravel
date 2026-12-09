@@ -152,11 +152,16 @@ A dotted key shows an attribute of a belongs-to related record: `category.name` 
 TextColumn::make('category.name')->label('Category')->searchable()->filter('category_id'),
 ```
 
-The related records of a whole page load in one query, through the related model's policy `scope`. When
-the user may not see the related record, or there is none, the cell is `null`.
+The related records of a whole page load in one query, through the related model's policy `scope` when a
+resource shows that model; a model no resource shows is read through the record, with no policy scope (see
+[RelationshipSelect](./fields#relationshipselect)). When the user may not see the related record, or there is
+none, the cell is `null`.
 
-A relation column can be searched, but not sorted: sorting by it needs a join the core doesn't make yet.
-Pair it with a relationship filter (`filter('category_id')`) to let users narrow by it.
+A relation column can be searched and, through a to-one (belongs-to) relation, sorted:
+`TextColumn::make('topic.title')->sortable()` orders by the related value, as a subquery per row, with rows
+without one where the database puts nulls. A related record the user may not see sorts as `null`, as its cell
+shows it. A sortable column over a to-many relation fails the boot. Pair the column with a
+relationship filter (`filter('category_id')`) to let users narrow by it.
 
 On a to-many relation (`products.name` on a belongs-to-many `products`), the cell is a list: the titles of
 the linked records the user may see, ordered by title. The whole page's links load together, and a search
@@ -180,7 +185,7 @@ you pass a `query`, the database column it compares. These methods work on every
 | Method | Effect |
 | --- | --- |
 | `label(string $label)` | the filter's label |
-| `dependsOn(array $keys)` | other filters whose values narrow this one's options |
+| `dependsOn(array $keys)` | other filters whose values narrow this one's options, by key or as key => related column |
 | `query(Closure $query)` | narrows with your own query instead of `where key …` |
 | `visible(Closure $visible)` | who may see and use the filter |
 
@@ -226,12 +231,14 @@ with a blank parent it doesn't apply. Every parent an option names must be in `d
 at boot.
 
 With `relationship`, the frontend fetches options from the server, searched by `title` and ordered by it, up
-to 50 at a time. They go through the related model's policy `scope`. A record the user may not see is
-refused with the same message as a key that doesn't exist.
+to 50 at a time. They go through the related model's policy `scope`, when a resource shows it, and the
+filter's own `scope(fn (User $user, Builder $query) => …)`, as a [RelationshipSelect](./fields#relationshipselect)'s.
+A record the user may not see is refused with the same message as a key that doesn't exist.
 
-`dependsOn` on a relationship filter narrows its options by the parent filter's value. The parent's key must
-be a column of the related table: with `dependsOn(['category_id'])`, suppliers are narrowed by their own
-`category_id`. A parent without a value narrows nothing.
+`dependsOn` on a relationship filter narrows its options by the parent filter's value. The parent's key is
+a column of the related table: with `dependsOn(['category_id'])`, suppliers are narrowed by their own
+`category_id`. Map a key to another column as `dependsOn(['to_type_id' => 'type_id'])`. A parent without a
+value narrows nothing.
 
 ```php
 SelectFilter::make('supplier_id')->relationship('supplier', 'name')->label('Supplier')
@@ -346,6 +353,9 @@ NumberColumn::make('orders')->label('Orders')
 ```
 
 The direction reaches your closure only as one of those two words.
+
+A [relation column](#relation-columns) through a to-one relation sorts by the related value with no closure:
+`TextColumn::make('topic.title')->sortable()`, and `defaultSort('topic.title')`.
 
 ### Default sort
 

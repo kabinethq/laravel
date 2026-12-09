@@ -45,15 +45,16 @@ Every field has these methods.
 | --- | --- |
 | `make(string $key)` | Creates the field for the column (or the action value) `$key`. |
 | `label(string $label)` | The text shown next to the field and used in its error messages. |
+| `helperText(string $text)` | A hint shown under the field, such as a file's format. Keep it out of the label. |
 | `required()` | The value must be present and not blank. See [Validation](#validation). |
 | `rule(Closure\|Rule $rule)` | A check of your own, after the built-in ones. Checked on the server only. See [Your own rules](#your-own-rules). |
-| `unique(?string $model = null)` | No other row may hold this value. Checked on the server only. See [Validation](#validation). |
+| `unique(?string $model = null, array $where = [])` | No other row may hold this value; with `$where`, among rows sharing those fields' values. Checked on the server only. See [Unique](#unique). |
 | `readonly(Closure $readonly)` | Users for whom the closure returns `true` see the field but can't change it. See [Read-only fields](#read-only-fields). |
 | `createOnly()` | Writable on create, read-only once the record is saved. See [Read-only fields](#read-only-fields). |
 | `visible(Closure $visible)` | Users for whom the closure returns `false` don't get the field at all. See [Showing fields conditionally](#showing-fields-conditionally). |
 | `visibleWhen(array $expr)` | Shows the field only while an expression over the form's values holds. See [Showing fields conditionally](#showing-fields-conditionally). |
 | `default(mixed $value)` | The create form's starting value. See [Defaults](#defaults). |
-| `dependsOn(array $keys)` | The fields whose values narrow this field's options. See [Resources](./resources#form). |
+| `dependsOn(array $keys)` | The fields whose values narrow this field's options, by key or as key => related column. See [RelationshipSelect](#relationshipselect). |
 | `sync(array $on, Closure $rule)` | A state only the server can work out: `readonly`, `required`, `value`. Record forms only. See [Resources](./resources#form). |
 | `component(string $name, array $props = [])` | Renders the field with your own frontend component. File fields throw. See [Resources](./resources#your-own-component). |
 
@@ -85,15 +86,39 @@ MarkdownEditor::make('description')->label('Description')->maxLength(5000),
 ## RichEditor
 
 Formatted text, edited in a toolbar editor: bold, italic, underline, strikethrough, two heading levels, lists,
-quotes, code and links. The value is HTML. The server keeps only that markup (`p`, `br`, `strong`, `em`, `u`,
-`s`, `code`, `pre`, `blockquote`, `h2`, `h3`, `ul`, `ol`, `li`, `hr`, and `a` with an `http`, `https` or
-`mailto` `href`) and removes the rest, both when a record is saved and when it is sent. So a script, an event
-handler or a `javascript:` link never reaches the browser, whatever path wrote the column.
-`RichEditor` extends `TextInput`, so it has `maxLength()` too.
+quotes, code, links and tables. The value is HTML. The server keeps only that markup, BASIC: `p`, `br`, `strong`,
+`em`, `u`, `s`, `code`, `pre`, `blockquote`, `h2`, `h3`, `ul`, `ol`, `li`, `hr`, `a` with `href`, and `table`,
+`caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` (`colspan` and `rowspan` on cells, `span`
+on columns). It removes the rest, both when a record is saved and when it is sent. So a script, an event handler or
+a `javascript:` link never reaches the browser, whatever path wrote the column. A URL (`href`, `src`, `cite`) keeps
+`http`, `https`, `mailto` or a relative one. A removed element's content stays, except for what runs (`script`,
+`style`) and unknown elements. `RichEditor` extends `TextInput`, so it has `maxLength()` too.
 
 ```php
 RichEditor::make('about')->label('About'),
 ```
+
+A field takes one of three ways to change that:
+
+| Method | Keeps |
+| --- | --- |
+| `allow(['div', 'span'], ['class', 'style'])` | BASIC, these elements too, and these attributes on every element kept |
+| `disallow(['img'], ['style'])` | WIDE, the safe HTML of pasted documents (`div`, `span`, `img`, `font`, `h1`–`h6`, …, with `class`, `style`, `src`, …), less these |
+| `raw()` | everything: no cleaning |
+
+Combining two of them on one field fails the boot. Nothing that runs or loads something can be allowed: `script`,
+`style`, `iframe`, `object`, `embed`, `form`, `input`, `textarea`, `button`, `link`, `meta`, `base`, an `on…`
+attribute, `srcdoc`, `formaction` or `xlink:href` fail the boot, naming the field. Names are case-insensitive.
+
+A field with none of them keeps the panel's default: BASIC, or what [`kabinet.rich_text`](./#rich-text) sets.
+
+The schema tells the editor what the server keeps: `props.markup` (the elements and attributes) when it isn't BASIC,
+or `props.raw`. An `HtmlEntry` with the field's key cleans and describes its HTML as the field does, so the view page
+shows what the form keeps; without such a field it takes the panel's default.
+
+`raw()` turns the sanitizer off: the HTML is stored and sent exactly as given. Use it only for content written by
+people you trust. The panel's own display still drops what can run, but anything else that reads the column (your
+site, an export, an email) gets the HTML as stored.
 
 ## CodeEditor
 
@@ -275,10 +300,28 @@ RelationshipSelect::make('supplier_id')->relationship('supplier', 'name')->label
 | `relationship(string $relationship, string $title)` | The model's belongs-to relation, and the related column people know a record by. |
 | `multiple()` | Picks several records of a many-to-many relation instead (see below). |
 
-The user can only pick, and only save, a record that the related model's policy `scope` lets them see.
+| `scope(Closure $scope)` | Narrows the options, and what a save accepts, further: `fn (User $user, Builder $query) => …`. Call it after `relationship()`. |
+
+When a resource shows the related model, the user can only pick, and only save, a record that the related
+model's policy `scope` lets them see. A model no resource shows (a post's author, a comment's file) has no list
+of its own to keep to: its records are seen through the record they hang off, with no policy scope, so it needs
+no policy. `scope()` narrows them, either way:
+
+```php
+RelationshipSelect::make('client_id')->relationship('client', 'email')->label('Client')
+    ->scope(fn (User $user, Builder $query) => $query->where('active', true)),
+```
+
 With `dependsOn()`, each parent narrows the options by a column of the related table with the parent's
-name: `dependsOn(['category_id'])` keeps suppliers whose `category_id` equals the chosen category. A
+name: `dependsOn(['category_id'])` keeps suppliers whose `category_id` equals the chosen category. When the
+column has another name, map the form key to it: `dependsOn(['to_type_id' => 'type_id'])` keeps items whose
+`type_id` equals the form's `to_type_id`. Lists and maps mix (`['region_id', 'to_type_id' => 'type_id']`). A
 parent with no value narrows nothing.
+
+```php
+RelationshipSelect::make('to_item_id')->relationship('toItem', 'code')->label('To')
+    ->dependsOn(['to_type_id' => 'type_id']),
+```
 
 The value travels as a string, whatever the column type (see the protocol's rule on keys).
 
@@ -424,6 +467,7 @@ The built-in rules:
 | `minItems($min)`, `maxItems($max)` | the number of rows | The :attribute field must have at least / not more than … items. |
 | `accept(…)`, `maxSize(…)` | the file's extension and size | see [Files](./files) |
 | `unique()` | no other row holds the value | The :attribute has already been taken. |
+| `Form::rule(…)` | your check over several fields | your message |
 
 `:attribute` is the field's label. A failed check is a `422` response with the message under the field's
 key. Each field gets at most one message: its rules run in the order you called the methods, and the first
@@ -464,6 +508,29 @@ TextInput::make('url')->label('URL')->rule(Rules::of(['url', 'starts_with:https:
 These rules are not in the schema: the user sees them fail only on save. A blank value skips them, as it skips
 every rule except `required()`.
 
+### Checks over several fields
+
+A field's `rule()` sees only its own value. `rule()` on the form sees them all: it gets the values the record
+will hold after the save (the record's, with the checked input on top; on create, the input and the defaults)
+and the record (`null` on create). It returns messages by field key, one or a list each; none means valid.
+
+```php
+public function form(): Form
+{
+    return Form::make([
+        Select::make('kind')->label('Kind')->options(Kind::class)->required(),
+        TextInput::make('right_code')->label('Right code'),
+    ])->rule(fn (array $values, ?Mapping $mapping) => ($values['kind'] === 'new') === (($values['right_code'] ?? null) === null)
+        ? []
+        : ['right_code' => 'A new code has no :attribute; any other kind needs one.']);
+}
+```
+
+It runs only once every field passed its own rules and type check, so it never sees an invalid value. Several
+`rule()` calls all run, in order, and their messages make one `422`, as a field's do. `:attribute` reads the
+field's label. An action's form takes the same (`Action::rule()`, see [Actions](./actions)); its record is the
+one a record action runs on, `null` otherwise.
+
 ### Unique
 
 `unique()` refuses a value that another row of the model's table already holds. On update, the record being
@@ -479,6 +546,17 @@ Action::record('duplicate', function ($user, Product $product, array $values) {
 ```
 
 In an action form, `unique()` with no model checks nothing.
+
+`where` makes the value unique among the rows that share other fields' values, such as a code unique within its
+classifier. The values are the record's as it will be after the save, so moving a record to another classifier
+checks its code there:
+
+```php
+TextInput::make('code')->label('Code')->required()->unique(where: ['type_id']),
+```
+
+A field `where` names must be in the form, or the panel fails at boot. A null value matches rows where the column
+is null.
 
 ::: warning Unique checks the whole table
 The check reads the table directly. It ignores the policy `scope`, so it looks at every tenant's rows, and

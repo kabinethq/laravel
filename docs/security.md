@@ -109,6 +109,10 @@ revoked, so a browser that signed out stops receiving within 10 minutes. See [No
 
 - `unique()` on a field checks the whole table, not the user's `scope`. In a multi-tenant app it tells a user
   whether a value exists in another tenant.
+- `RichEditor::raw()`, and `kabinet.rich_text` set to `raw`, store and send the HTML as written, scripts included.
+  Use them only where trusted users write the content.
+- A relationship to a model without a registered resource isn't scoped: the panel can't know which of its rows the
+  user may see. Narrow it with `scope()` on the field or filter.
 - Fixed `filters` on a page's table narrow the list for convenience. What a user may see is the `scope`.
 - A plugin's record route (`Kabinet::recordRoute`) gets the resource name and record key unchecked: it must call
   `Kabinet::get()` and `Resource::find()` itself.

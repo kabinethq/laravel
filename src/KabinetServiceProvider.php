@@ -83,6 +83,7 @@ final class KabinetServiceProvider extends ServiceProvider
         $this->callAfterResolving(ExceptionHandler::class, $this->renderErrors(...));
         $this->callAfterResolving(Kabinet::class, function (Kabinet $kabinet) {
             $kabinet->extendMenu(fn (Menu $menu, object $user) => event(new BuildingMenu($menu, $user)));
+            $kabinet->richText($this->app['config']->get('kabinet.rich_text', []));
         });
 
         if ($this->app->runningInConsole()) {

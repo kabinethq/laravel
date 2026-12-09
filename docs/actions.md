@@ -118,7 +118,17 @@ Action::record('restock', function ($user, Product $product, array $values) {
         ->readonly(fn (User $user) => $user->role !== Role::Editor)),
 ```
 
-The values are validated before anything runs; a bad one is a `422` for that field.
+The values are validated before anything runs; a bad one is a `422` for that field. `helperText()` puts a hint
+under a field.
+
+A rule that needs several fields goes on the action with `rule()`. It gets the values and, for a record action, the
+record (null otherwise); it returns errors keyed by field, and `:attribute` becomes the field's label:
+
+```php
+->rule(fn (array $values, ?Product $product) => $values['price'] < $product->cost
+    ? ['price' => 'The :attribute is below cost.']
+    : [])
+```
 
 ## Queued actions
 

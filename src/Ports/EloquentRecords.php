@@ -127,11 +127,15 @@ final class EloquentRecords implements Records
     }
 
     /** As Laravel's `unique` rule checks it: on the table, not through the model's scopes, so the trash counts. */
-    public function taken(string $model, string $column, mixed $value, ?object $except): bool
+    public function taken(string $model, string $column, mixed $value, ?object $except, array $where = []): bool
     {
         /** @var Model $instance */
         $instance = new $model;
         $rows = $instance->getConnection()->table($instance->getTable())->where($column, '=', $value);
+        foreach ($where as $other => $its) {
+            // `where(…, '=', null)` is Laravel's `whereNull`: a row without a value shares "none".
+            $rows->where($other, '=', $its);
+        }
         if ($except?->exists) {
             $rows->where($except->getKeyName(), '<>', $except->getKey());
         }

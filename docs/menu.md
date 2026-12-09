@@ -25,7 +25,18 @@ final class OrderResource extends Resource
 }
 ```
 
-A group has no sort of its own here. It takes the lowest sort among its entries.
+A group has no sort of its own here. It takes the lowest sort among its entries. To give a group an icon or a
+place, register it on the panel by its label:
+
+```php
+Kabinet::group('Sales', icon: 'shopping-cart', sort: 10);
+```
+
+It styles the group wherever a menu uses it, the menu built from resources or your own; a group's own `icon()` or
+`sort()` wins. A group no menu uses shows nothing.
+
+`public const MENU = false;` keeps a resource out of the menu built from resources. It still works: its links,
+relation managers and pickers still reach it.
 
 ## By hand
 

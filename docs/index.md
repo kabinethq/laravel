@@ -202,6 +202,20 @@ return ['timezone' => 'Europe/Kyiv'];
 A field's own `timezone()` wins over it. Either only changes what the user sees and types: the protocol still
 carries UTC, and the database the app's time zone (`app.timezone`). Days are never shifted.
 
+### Rich text
+
+What a `RichEditor` keeps when it doesn't say itself ([RichEditor](./fields#richeditor)): BASIC by default. Set
+`kabinet.rich_text` to one of `allow`, `disallow` or `raw`, as on a field:
+
+```php
+// config/kabinet.php
+return ['rich_text' => ['disallow' => ['elements' => ['img'], 'attributes' => ['style']]]];
+// or: ['allow' => ['elements' => ['div'], 'attributes' => ['class']]], or ['raw' => true]
+```
+
+A wrong shape, or something that runs in `allow`, fails the boot. Without Laravel's config:
+`$kabinet->richText([...])`, the same array.
+
 ### Language
 
 The panel speaks the app's language, `app.locale`: the bootstrap names it, and the frontend shows its own text
