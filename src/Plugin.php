@@ -9,7 +9,7 @@ use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
- * `php artisan kabinet:plugin install @kabinet/tabs`: a runtime plugin for the prebuilt panel, from npm (see Npm),
+ * `php artisan kabinet:plugin install @kabinet/tinymce`: a runtime plugin for the prebuilt panel, from npm (see Npm),
  * into `public/vendor/kabinet-plugins`, where the panel loads it from. The plugin's `package.json` may say more in
  * `kabinet`: `plugin`, the folder with its plugin.json (`dist/plugin` by default); `composer`, its backend part,
  * required unless the app has that package already, even as a dependency of another one.
@@ -19,7 +19,7 @@ final class Plugin extends Command
     /** Under `public/`: a folder per installed plugin, its package and release in `.package`. */
     public const DIRECTORY = 'vendor/kabinet-plugins';
 
-    protected $signature = 'kabinet:plugin {action : install, remove or list} {package? : such as @kabinet/tabs or @kabinet/tabs@^0.1}';
+    protected $signature = 'kabinet:plugin {action : install, remove or list} {package? : such as @kabinet/tinymce or @kabinet/tinymce@^0.1}';
 
     protected $description = 'Install, remove or list the prebuilt panel\'s runtime plugins';
 
@@ -120,14 +120,14 @@ final class Plugin extends Command
         return is_array($package) && is_file("{$folder}/plugin.json") ? $package : null;
     }
 
-    /** `@kabinet/tabs` → `kabinet-tabs`. */
+    /** `@kabinet/tinymce` → `kabinet-tinymce`. */
     private static function folder(string $name): string
     {
         return str_replace('/', '-', ltrim($name, '@'));
     }
 
     /**
-     * `@kabinet/tabs@^0.1` → the name and the range; no range: null.
+     * `@kabinet/tinymce@^0.1` → the name and the range; no range: null.
      *
      * @return array{string, ?string}
      */
