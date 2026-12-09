@@ -47,7 +47,8 @@ final class Npm
      */
     public static function unpack(array $dist, string $directory, string $target): void
     {
-        $temporary = sys_get_temp_dir().'/kabinet-'.Str::random(8);
+        // Next to the target, not in the system's temp dir: a rename doesn't cross disks (a Docker volume).
+        $temporary = dirname($target).'/.kabinet-'.Str::random(8);
         $files = new Filesystem;
         try {
             $tarball = self::http($dist['token'] ?? null)->get($dist['tarball'])->throw()->body();
@@ -63,8 +64,9 @@ final class Npm
                 throw new RuntimeException("the package has no {$directory}");
             }
             $files->deleteDirectory($target);
-            $files->ensureDirectoryExists(dirname($target));
-            $files->moveDirectory($source, $target);
+            if (! $files->moveDirectory($source, $target)) {
+                throw new RuntimeException("could not move the files to {$target}");
+            }
         } finally {
             $files->deleteDirectory($temporary);
         }
