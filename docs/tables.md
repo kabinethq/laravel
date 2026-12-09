@@ -48,6 +48,8 @@ public function table(): Table
 | `perPageOptions(array $sizes)` | the page sizes the UI offers; must include `perPage` |
 | `refresh(int $seconds)` | the client reloads the page it shows every N seconds while it is on screen |
 | `paginated(false)` | every row on one page, no pager; at most 1000 rows ([Without pages](./sources#without-pages)) |
+| `searchable(false)` | no search box though columns are searchable, and no global search hits; selects that look its records up still search |
+| `filtersDropdown(bool $dropdown = true)` | the filters behind a Filters button next to the search, as Nova shows them; without it, as `kabinet.filters_dropdown` says |
 
 `perPageOptions` takes distinct sizes from 1 to 100, and must contain the table's `perPage`; otherwise the
 panel fails at boot. The options only shape the UI: the client may still ask for any `per_page` up to 100.
@@ -102,7 +104,7 @@ NumberColumn::make('price')->label('Price')->sortable()
 
 | Method | Effect |
 | --- | --- |
-| `summarize(Summary $summary)` | shows `Summary::Sum` or `Summary::Avg` under the column; call once per summary; see [Summaries](#summaries) |
+| `summarize(Summary $summary, string\|false\|null $label = null)` | shows `Summary::Sum` or `Summary::Avg` under the column, named `label` (`false`: the number alone); call once per summary; see [Summaries](#summaries) |
 
 ### DateColumn
 
@@ -187,6 +189,8 @@ you pass a `query`, the database column it compares. These methods work on every
 | `label(string $label)` | the filter's label |
 | `dependsOn(array $keys)` | other filters whose values narrow this one's options, by key or as key => related column |
 | `query(Closure $query)` | narrows with your own query instead of `where key …` |
+| `default(mixed $value)` | the value it starts with: an option, `true`, a range's `['min' => 5]`; a closure is asked on every request |
+| `required()` | it can't be cleared: without a value the list takes `default`, which it then needs |
 | `visible(Closure $visible)` | who may see and use the filter |
 
 `query` gets the query builder and the value after the filter has parsed and checked it: a `bool`, an
@@ -201,6 +205,13 @@ BooleanFilter::make('on_sale')->label('On sale')
 ```
 
 A filter keyed like a computed column must have a `query`; without one the panel fails at boot.
+
+A report is empty without its year: `default` starts it on the current one, and `required` keeps it set. The
+server takes `default` too, so a link or an export without the filter shows the same rows.
+
+```php
+SelectFilter::make('year')->options(['2025' => '2025', '2026' => '2026'])->default(fn () => date('Y'))->required(),
+```
 
 ### SelectFilter
 
@@ -397,6 +408,9 @@ A `NumberColumn` can show a sum and an average under the table.
 ```php
 NumberColumn::make('price')->label('Price')->summarize(Summary::Sum)->summarize(Summary::Avg),
 ```
+
+A summary is named by the client (`Sum 33 695`); `summarize(Summary::Sum, 'Total')` names it, and
+`summarize(Summary::Sum, false)` shows the number alone.
 
 | Summary | Result |
 | --- | --- |

@@ -46,6 +46,7 @@ Every field has these methods.
 | `make(string $key)` | Creates the field for the column (or the action value) `$key`. |
 | `label(string $label)` | The text shown next to the field and used in its error messages. |
 | `helperText(string $text)` | A hint shown under the field, such as a file's format. Keep it out of the label. |
+| `fullWidth()` | Takes the form's whole width, not the column the other fields share: a rich text editor. |
 | `required()` | The value must be present and not blank. See [Validation](#validation). |
 | `rule(Closure\|Rule $rule)` | A check of your own, after the built-in ones. Checked on the server only. See [Your own rules](#your-own-rules). |
 | `unique(?string $model = null, array $where = [])` | No other row may hold this value; with `$where`, among rows sharing those fields' values. Checked on the server only. See [Unique](#unique). |

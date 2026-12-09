@@ -68,6 +68,18 @@ A row is an object or an array; its properties are the columns' keys. Without `F
 (`keyed: false` in its schema): rows come without `id`, `version` and `can`, and the frontend shows no
 checkboxes, no row actions and doesn't open them. Such a resource has no global search either.
 
+A report is exported as it shows with `Export::columns` (the `kabinet/export` package): the columns' labels,
+their text (a badge's option label) and the summaries last, for the list's filters, search and order. A filter
+the report can't do without starts on its own value with `->default(fn () => date('Y'))->required()`
+([Filters](./tables#filters)).
+
+```php
+public function allActions(): array
+{
+    return [...parent::allActions(), Export::columns($this)->authorize(fn (User $user) => $user->isManager())];
+}
+```
+
 `ArraySource` is for a few hundred rows. A longer list pages in its own query: implement `Lists` and return
 `new Page($records, total: $total)`.
 
@@ -179,7 +191,8 @@ isn't cut: it answers 422, keyed `list`. Narrow it with filters, or page it.
 
 ## What a custom resource doesn't have
 
-- Actions: a custom resource declaring any fails the boot.
+- Record and bulk actions: a custom resource declaring one fails the boot. A standalone action gets the list query
+  (`ListQuery`, checked) instead of a query builder: `$this->list($user, $query)` reads its rows.
 - Metrics read through the model: a metric on a custom resource takes `->using(fn (ListQuery $query, object $user, ?int $range) => …)`
   and returns its data itself.
 - Soft deletes, restore and a `TrashedFilter`.

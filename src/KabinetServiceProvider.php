@@ -55,6 +55,8 @@ final class KabinetServiceProvider extends ServiceProvider
         Backend::sign((string) $this->app['config']->get('app.key'));
         $theme = $this->app['config']->get('kabinet.theme', []);
         Backend::theme($theme['default'] ?? 'system', $theme['switcher'] ?? false, $theme['name'] ?? null, $theme['picker'] ?? false);
+        Backend::buttons($this->app['config']->get('kabinet.buttons'));
+        Backend::filtersDropdown((bool) $this->app['config']->get('kabinet.filters_dropdown', false));
         Backend::timezone($this->app['config']->get('kabinet.timezone'));
         Backend::translateWith(new LaravelTranslator);
     }

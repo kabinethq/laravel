@@ -57,6 +57,8 @@ The options read the same on every kind:
 | `confirm('Sure?')` | asks before running |
 | `group('More')` | shows the action in a dropdown with others of the group |
 | `destructive()` | shows it red |
+| `icon('send')` | an icon on its button: a name the frontend's icons have (Lucide's) |
+| `button('icon')` | how its button shows: `icon`, `label` or `both`; the panel's `buttons` by default |
 | `authorize(fn (User $user) => …)` | who may run it at all; others don't see it |
 | `ability('view')` | the policy ability checked per record; `update` by default |
 | `visible(fn (Product $product) => …)` | record actions only: which records it is for now |

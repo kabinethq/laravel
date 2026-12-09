@@ -206,6 +206,27 @@ the frontend has, and their choice stays on their device. Without `picker`, `nam
 return ['theme' => ['default' => 'system', 'name' => 'slate', 'picker' => true]];
 ```
 
+### Buttons
+
+Buttons show an icon and their label. Set `kabinet.buttons` to `label` for text only, or `icon` for icons alone
+(the label becomes the tooltip); an action may say its own with `button()`. A button without an icon shows its label.
+
+```php
+// config/kabinet.php
+return ['buttons' => 'icon'];
+```
+
+### Filters dropdown
+
+A table's filters sit in its toolbar. Set `kabinet.filters_dropdown` to `true` to put every table's filters behind a
+Filters button next to the search, as Nova shows them; a table may say its own with `->filtersDropdown()` or
+`->filtersDropdown(false)`.
+
+```php
+// config/kabinet.php
+return ['filters_dropdown' => true];
+```
+
 ### Time zone
 
 Moments are shown and entered in each user's own time zone. Set `kabinet.timezone` to show them in one zone

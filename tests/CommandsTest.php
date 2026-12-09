@@ -49,7 +49,7 @@ final class CommandsTest extends TestCase
 
         $this->artisan('kabinet:install')->assertSuccessful();
 
-        $this->assertSame(['prefix' => '/kabinet', 'domain' => null, 'path' => null, 'frontend' => 'local', 'version' => null, 'plugins' => [], 'registry' => ['url' => null, 'token' => null], 'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false]], require config_path('kabinet.php'));
+        $this->assertSame(['prefix' => '/kabinet', 'domain' => null, 'path' => null, 'frontend' => 'local', 'version' => null, 'plugins' => [], 'registry' => ['url' => null, 'token' => null], 'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false], 'buttons' => null, 'filters_dropdown' => false], require config_path('kabinet.php'));
         $provider = file_get_contents(app_path('Providers/KabinetServiceProvider.php'));
         $this->assertStringContainsString("->discover(app_path('Kabinet'), 'App\\Kabinet')", $provider);
         $this->assertStringContainsString('->allow(fn (User $user) => in_array($user->email, [', $provider);
