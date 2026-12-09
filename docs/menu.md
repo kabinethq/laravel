@@ -36,7 +36,8 @@ It styles the group wherever a menu uses it, the menu built from resources or yo
 `sort()` wins. A group no menu uses shows nothing.
 
 `public const MENU = false;` keeps a resource out of the menu built from resources. It still works: its links,
-relation managers and pickers still reach it.
+relation managers and pickers still reach it. A menu of your own, or a `BuildingMenu` listener, can still list it with
+`Menu::resource()`.
 
 ## By hand
 
