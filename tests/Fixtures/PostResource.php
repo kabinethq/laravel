@@ -22,12 +22,15 @@ final class PostResource extends Resource
     /** The attachment's disk for a test to choose; null: the panel's. */
     public static ?string $attachmentDisk = null;
 
+    /** The attachment's directory for a test to choose; null: where uploads wait. */
+    public static ?string $attachmentDirectory = null;
+
     public function form(): Form
     {
         return Form::make([
             TextInput::make('title')->label('Title')->required()->maxLength(100),
             TextInput::make('status')->label('Status')->required(),
-            FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk),
+            FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk)->directory(self::$attachmentDirectory),
         ]);
     }
 

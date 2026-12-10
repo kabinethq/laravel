@@ -25,6 +25,7 @@ final class FilesTest extends TestCase
         parent::setUp();
         Storage::fake(Run::DISK);
         PostResource::$attachmentDisk = null;
+        PostResource::$attachmentDirectory = null;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
     }
@@ -79,6 +80,25 @@ final class FilesTest extends TestCase
 
         $this->alpha->fresh()->delete();
         Storage::disk('archive')->assertMissing($path);
+    }
+
+    public function test_a_field_keeps_its_files_in_its_directory_and_old_paths_still_open(): void
+    {
+        $old = $this->upload($this->alpha)->json('upload');
+        $this->save($this->alpha, $old)->assertOk();
+        $oldPath = $this->alpha->fresh()->attachment;
+        $this->assertSame("uploads/{$old}/notes.txt", $oldPath);
+        PostResource::$attachmentDirectory = 'posts/attachments/';
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk()->assertStreamedContent('hello');
+
+        $new = $this->upload($this->alpha)->json('upload');
+        $this->save($this->alpha, $new)->assertOk()->assertJsonPath('values.attachment', 'notes.txt');
+
+        $this->assertSame("posts/attachments/{$new}/notes.txt", $this->alpha->fresh()->attachment);
+        Storage::disk(Run::DISK)->assertExists("posts/attachments/{$new}/notes.txt");
+        Storage::disk(Run::DISK)->assertMissing("uploads/{$new}/notes.txt");
+        Storage::disk(Run::DISK)->assertMissing($oldPath);
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk()->assertStreamedContent('hello');
     }
 
     public function test_pruning_removes_old_uploads_files_and_rows_and_keeps_new_ones(): void

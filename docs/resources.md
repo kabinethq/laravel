@@ -454,8 +454,16 @@ public function table(): Table
 }
 ```
 
+A module can also add blocks to the end of the resource's pages (`index`, `create`, `view`, `edit`), such as a
+relation manager of its own resource on the owner's edit page:
+
+```php
+$kabinet->extend(DealerResource::class, fn (Extension $e) => $e
+    ->blocks('edit', Block::relation('commissions', CommissionResource::NAME, formMode: 'drawer')));
+```
+
 - **Any order.** A module may extend a resource before it is registered, or one that never is (its module is off).
 - **Same access.** Added fields, columns and actions pass the same checks as the resource's own: `visible()`,
   the policy, `authorize()`.
 - **Clashes fail the boot.** A key the resource or another module already uses is an error that names the class
-  that called `extend`.
+  that called `extend`: so is a relation already on the page, and a block for a page the resource doesn't have.

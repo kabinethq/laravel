@@ -421,6 +421,7 @@ FileUpload::make('spec_sheet')->label('Spec sheet')->accept(['.pdf', '.txt'])->m
 | --- | --- |
 | `accept(array $extensions)` | The extensions it takes, such as `['.pdf']`, compared without case. |
 | `maxSize(int $bytes)` | The largest file, in bytes. `FileUpload::MAX_SIZE` (10 MB) by default. |
+| `disk(string\|Closure $disk)`, `directory(string $directory)` | Where its files are kept: the disk (the panel's by default) and the folder on it. See [Files](./files#storage). |
 
 `accept()` is required: a `FileUpload` without it fails `validate()` when the app boots.
 
@@ -437,8 +438,9 @@ refused. Images are served inline, with the type their bytes show.
 ImageUpload::make('photo')->label('Photo')->maxSize(1024 * 1024),
 ```
 
-It has the same `accept()` and `maxSize()` as `FileUpload`, with the same 10 MB default. Calling `accept()`
-replaces the extension list, but the byte check still allows only the four image types. See [Files](./files).
+It has the same `accept()`, `maxSize()`, `disk()` and `directory()` as `FileUpload`, with the same 10 MB default.
+Calling `accept()` replaces the extension list, but the byte check still allows only the four image types.
+`dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` limits its size and shape. See [Files](./files).
 
 ## FileInput
 

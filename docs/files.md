@@ -38,6 +38,8 @@ Schema::table('products', function (Blueprint $table) {
 | `accept(['.pdf', '.txt'])` | the extensions it takes, compared without case |
 | `maxSize(524288)` | the largest file, in bytes; `FileUpload::MAX_SIZE` (10 MB) by default |
 | `disk('s3')` | the disk its files are kept on; the panel's (`local`) by default. See [Storage](#a-field-s-own-disk) |
+| `directory('dealers/avatars')` | the folder new files go to on that disk. See [Storage](#a-field-s-own-folder) |
+| `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size and its width over height. See [Images](#images) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the
 field can't upload to it or fetch its file (404). A user who sees it read-only can't upload to it (403).
@@ -52,6 +54,16 @@ with `.png`, `.jpg`, `.jpeg`, `.gif` and `.webp` already accepted.
 `ImageUpload` checks the file's first bytes, not just its name. It takes PNG, JPEG, GIF and WebP; any other
 file is refused with "The file must be an image.", whatever its extension says. It serves the image inline,
 with the type its bytes are.
+
+`dimensions()` limits the image's size, read from its header on upload:
+
+```php
+ImageUpload::make('avatar')->dimensions(maxWidth: 200, maxHeight: 200, ratio: 1),
+```
+
+Each argument is optional. `ratio` is the width over the height (`1` for a square, `16 / 9`); a pixel off
+either way still fits, so 201 × 200 is square. A wider or taller image is refused with "The image must be at
+most 200 pixels wide." (or high), a wrong shape with "The image must have a width to height ratio of 1.".
 
 ### Showing files on the view page
 
@@ -104,7 +116,7 @@ A refused file is a `422` for `file`, with the first reason only:
 - no file arrived;
 - its extension isn't in `accept()`;
 - it is larger than `maxSize()`;
-- for `ImageUpload`, its bytes are not an image.
+- for `ImageUpload`, its bytes are not an image, or its size is not what `dimensions()` allows.
 
 The file keeps the name the client sent, cut to its last part, without quotes or control characters.
 
@@ -138,7 +150,7 @@ app keeps on `local` too.
 
 | Path on the disk | What |
 | --- | --- |
-| `uploads/{id}/{name}` | an upload, and the record file a save made of it |
+| `uploads/{id}/{name}` | an upload, and the record file a save made of it (without a `directory()`) |
 | `downloads/{user}/{id}/{name}` | a file from `Effect::download` |
 | `runs/{run}/uploads/…` | files a queued action's form sent, until the run is done |
 
@@ -158,6 +170,18 @@ the column keeps only the path, so the disk is chosen again whenever the file is
 
 An upload still waits on the panel's disk. The save copies it onto the field's disk at the same path, and the
 waiting copy goes once the save commits.
+
+### A field's own folder
+
+`directory()` puts the field's new files in a folder of their own, on its disk:
+
+```php
+ImageUpload::make('avatar')->disk('storage')->directory('dealers/avatars'),
+```
+
+A save keeps each file as `dealers/avatars/{upload id}/{name}`; the id keeps two files of one name apart.
+The column keeps the whole path, so files saved before, wherever they are (an older folder, paths from another
+admin), still open, and are deleted as usual when replaced.
 
 ### Pruning uploads
 

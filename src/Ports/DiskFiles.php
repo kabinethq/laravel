@@ -16,8 +16,8 @@ use Kabinet\Ports\Files;
 /**
  * The panel's files on the `Run::DISK` disk (or another, `on`), and its uploads waiting for a save in the
  * `kabinet_uploads` table: one per field of one record (or of a new one) and one user. Uploads wait on the
- * panel's disk; a save takes one in the record's transaction, copying it onto its field's disk, and a save that
- * fails leaves it to be taken again (the copy is overwritten then).
+ * panel's disk; a save takes one in the record's transaction, copying it onto its field's disk or into its
+ * directory, and a save that fails leaves it to be taken again (the copy is overwritten then).
  *
  * An upload is bound to the record's model rather than its resource: the form validating a save
  * knows its record, not its resource, and a save through another resource of the same model needs
@@ -51,15 +51,16 @@ final class DiskFiles implements Files
         return Str::isUuid($id) && DB::table(self::UPLOADS)->lockForUpdate()->where(['id' => $id, ...self::owner($user, $record, $field)])->exists();
     }
 
-    public function take(string $id): string
+    public function take(string $id, ?string $directory = null): string
     {
-        $path = DB::table(self::UPLOADS)->where('id', $id)->value('path');
+        $upload = DB::table(self::UPLOADS)->where('id', $id)->value('path');
         DB::table(self::UPLOADS)->where('id', $id)->delete();
-        if ($this->disk !== Run::DISK) {
-            $stream = self::uploads()->readStream($path);
+        $path = $directory === null ? $upload : "{$directory}/{$id}/".basename($upload);
+        if ($this->disk !== Run::DISK || $path !== $upload) {
+            $stream = self::uploads()->readStream($upload);
             $this->disk()->writeStream($path, $stream);
             is_resource($stream) && fclose($stream);
-            Backend::records()->afterCommit(fn () => self::uploads()->deleteDirectory(dirname($path)));
+            Backend::records()->afterCommit(fn () => self::uploads()->deleteDirectory(dirname($upload)));
         }
 
         return $path;
