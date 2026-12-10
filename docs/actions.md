@@ -57,6 +57,7 @@ The options read the same on every kind:
 | `confirm('Sure?')` | asks before running |
 | `group('More')` | shows the action in a dropdown with others of the group |
 | `destructive()` | shows it red |
+| `showOn('table', 'view', 'edit')` | where a record action shows: a table's rows, the view page, the edit form; without it, `table` and `view` |
 | `icon('send')` | an icon on its button: a name the frontend's icons have (Lucide's) |
 | `button('icon')` | how its button shows: `icon`, `label` or `both`; the panel's `buttons` by default |
 | `authorize(fn (User $user) => …)` | who may run it at all; others don't see it |
@@ -189,6 +190,7 @@ Action::record('replicate', function ($user, Product $product, array $values) {
 | `Effect::open('products', $record)` | opens that record |
 | `Effect::download('label.txt', $contents)` | the browser saves the file |
 | `Effect::modal('Stock', 'KeyValue', ['items' => …])` | shows a frontend component in a dialog |
+| `Effect::url('/previews/7', newTab: true)` | goes to an `http(s)` or same-site address, here in a new tab |
 | `Effect::event('prices.announced', [...])` | passes an event to your custom components |
 
 A record action answers with the record's envelope (`{ id, title, values, can, version }`) and its effect

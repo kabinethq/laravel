@@ -35,4 +35,10 @@ return [
     // Tables' filters behind a Filters button next to the search, as Nova shows them; a table may say its own
     // (`->filtersDropdown()`).
     'filters_dropdown' => false,
+
+    // Rows open by View / Edit / Delete buttons in an actions column instead of a click on the row; a table may
+    // say its own (`->actionsColumn()`).
+    'actions_column' => false,
+    // With an actions column: its View / Edit / Delete in the row's menu too, above the actions.
+    'actions_menu' => false,
 ];

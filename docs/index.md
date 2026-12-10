@@ -227,6 +227,23 @@ Filters button next to the search, as Nova shows them; a table may say its own w
 return ['filters_dropdown' => true];
 ```
 
+### Actions column
+
+A click on a table's row opens its record. Set `kabinet.actions_column` to open records by buttons instead: each
+row gets View, Edit and Delete as icons (only those the user may use) and its actions in one menu, and a click on
+the row does nothing. `true` shows all three; a list shows those named. A table may say its own with
+`->actionsColumn()`, `->actionsColumn(['view', 'edit'])` or `->actionsColumn(false)`. With `kabinet.actions_menu`
+(or `->actionsColumn(menu: true)`) View, Edit and Delete go in the row's menu too, above its actions, and the row
+shows that menu alone.
+
+```php
+// config/kabinet.php
+return ['actions_column' => ['view', 'edit']];
+```
+
+Where a record action shows is its own: `->showOn('table', 'view', 'edit')`, any of them (`edit` is the form of an
+existing record). Without it, a table's rows and the view page.
+
 ### Time zone
 
 Moments are shown and entered in each user's own time zone. Set `kabinet.timezone` to show them in one zone
