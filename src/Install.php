@@ -10,20 +10,25 @@ use Throwable;
 /**
  * `php artisan kabinet:install`: the app's config and panel provider, registered, and the prebuilt panel in
  * `public/vendor/kabinet`; then `migrate`. Run again after an update: it fetches that release's panel.
- * `--frontend` only fetches the panel, for an app that builds its panel and config its own way.
+ * Installed runtime plugins update too (`kabinet:plugin update`). `--frontend` only fetches the panel and
+ * `--plugins` only updates the plugins (both: both), for an app that writes its config its own way and for a deploy.
  */
 final class Install extends Command
 {
-    protected $signature = 'kabinet:install {--frontend : Only download the prebuilt panel; write no config or provider}';
+    protected $signature = 'kabinet:install
+        {--frontend : Download the prebuilt panel; write no config or provider}
+        {--plugins : Update the installed runtime plugins; write no config or provider}';
 
     protected $description = 'Set up kabinet: config/kabinet.php, the panel\'s service provider and the prebuilt panel';
 
     public function handle(): int
     {
-        if ($this->option('frontend')) {
-            $this->frontend();
+        if ($this->option('frontend') || $this->option('plugins')) {
+            if ($this->option('frontend')) {
+                $this->frontend();
+            }
 
-            return self::SUCCESS;
+            return $this->option('plugins') ? $this->call('kabinet:plugin', ['action' => 'update']) : self::SUCCESS;
         }
         $this->write(config_path('kabinet.php'), $this->stub('config'));
         // An app that defines its panel already (a provider of its own, any name): only the rest is missing.
@@ -31,6 +36,7 @@ final class Install extends Command
             $this->panel();
         }
         $this->frontend();
+        $this->call('kabinet:plugin', ['action' => 'update']);
 
         $this->newLine();
         $this->line('  Next:');

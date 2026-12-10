@@ -12,14 +12,15 @@ use Throwable;
  * `php artisan kabinet:plugin install @kabinet/tinymce`: a runtime plugin for the prebuilt panel, from npm (see Npm),
  * into `public/vendor/kabinet-plugins`, where the panel loads it from. The plugin's `package.json` may say more in
  * `kabinet`: `plugin`, the folder with its plugin.json (`dist/plugin` by default); `composer`, its backend part,
- * required unless the app has that package already, even as a dependency of another one.
+ * required unless the app has that package already, even as a dependency of another one. `update` takes each
+ * installed plugin to the newest release in its range: the one it was installed with, else `^` its release.
  */
 final class Plugin extends Command
 {
     /** Under `public/`: a folder per installed plugin, its package and release in `.package`. */
     public const DIRECTORY = 'vendor/kabinet-plugins';
 
-    protected $signature = 'kabinet:plugin {action : install, remove or list} {package? : such as @kabinet/tinymce or @kabinet/tinymce@^0.1}';
+    protected $signature = 'kabinet:plugin {action : install, update, remove or list} {package? : such as @kabinet/tinymce or @kabinet/tinymce@^0.1}';
 
     protected $description = 'Install, remove or list the prebuilt panel\'s runtime plugins';
 
@@ -31,8 +32,11 @@ final class Plugin extends Command
 
             return self::SUCCESS;
         }
+        if ($action === 'update') {
+            return $this->update();
+        }
         if (! in_array($action, ['install', 'remove'], true) || ! $this->argument('package')) {
-            $this->components->error('Usage: kabinet:plugin install|remove <package>, or kabinet:plugin list.');
+            $this->components->error('Usage: kabinet:plugin install|remove <package>, or kabinet:plugin update|list.');
 
             return self::INVALID;
         }
@@ -54,12 +58,7 @@ final class Plugin extends Command
     private function install(string $name, ?string $range): int
     {
         try {
-            $release = Npm::release($name, $range);
-            $target = public_path(self::DIRECTORY.'/'.self::folder($name));
-            Npm::unpack($release['dist'], $release['kabinet']['plugin'] ?? 'dist/plugin', $target);
-            file_put_contents("{$target}/.package", json_encode(['name' => $name, 'version' => $release['version']] + array_filter([
-                'composer' => $release['kabinet']['composer'] ?? null,
-            ]), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)."\n");
+            $release = self::fetch($name, $range);
         } catch (Throwable $e) {
             $this->components->error("{$name} was not installed: {$e->getMessage()}.");
 
@@ -68,6 +67,45 @@ final class Plugin extends Command
         $this->components->info("Installed {$name} {$release['version']} to public/".self::DIRECTORY.'/'.self::folder($name).'.');
 
         return isset($release['kabinet']['composer']) ? $this->requireBackend($release['kabinet']['composer']) : self::SUCCESS;
+    }
+
+    /** Each installed plugin to its range's newest release; one that fails stays as it was. */
+    private function update(): int
+    {
+        $failed = false;
+        foreach (self::installed() as $package) {
+            $range = $package['range'] ?? '^'.$package['version'];
+            try {
+                if (Npm::release($package['name'], $range)['version'] === $package['version']) {
+                    continue;
+                }
+                $release = self::fetch($package['name'], $range);
+                $this->components->info("Updated {$package['name']} {$package['version']} to {$release['version']}.");
+            } catch (Throwable $e) {
+                $this->components->warn("{$package['name']} was not updated: {$e->getMessage()}.");
+                $failed = true;
+            }
+        }
+
+        return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * The newest release of `$name` in `$range` into its folder, with the range it keeps to on `update`: the one asked
+     * for, else `^` this release.
+     *
+     * @return array{version: string, dist: array<string, mixed>, kabinet: array<string, mixed>}
+     */
+    private static function fetch(string $name, ?string $range): array
+    {
+        $release = Npm::release($name, $range);
+        $target = public_path(self::DIRECTORY.'/'.self::folder($name));
+        Npm::unpack($release['dist'], $release['kabinet']['plugin'] ?? 'dist/plugin', $target);
+        file_put_contents("{$target}/.package", json_encode(['name' => $name, 'version' => $release['version'], 'range' => $range ?? '^'.$release['version']] + array_filter([
+            'composer' => $release['kabinet']['composer'] ?? null,
+        ]), JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)."\n");
+
+        return $release;
     }
 
     /** `$package`: a name, or a name and a constraint as `composer require` takes them (`vendor/name:^1.0`). */
@@ -104,7 +142,7 @@ final class Plugin extends Command
         return self::SUCCESS;
     }
 
-    /** @return list<array{name: string, version: string, composer?: string}> */
+    /** @return list<array{name: string, version: string, range?: string, composer?: string}> */
     private static function installed(): array
     {
         $folders = glob(public_path(self::DIRECTORY.'/*'), GLOB_ONLYDIR) ?: [];
@@ -112,7 +150,7 @@ final class Plugin extends Command
         return array_values(array_filter(array_map(self::read(...), $folders)));
     }
 
-    /** @return array{name: string, version: string, composer?: string}|null */
+    /** @return array{name: string, version: string, range?: string, composer?: string}|null */
     private static function read(string $folder): ?array
     {
         $package = is_file("{$folder}/.package") ? json_decode(file_get_contents("{$folder}/.package"), true) : null;

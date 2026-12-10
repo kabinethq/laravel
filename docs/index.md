@@ -168,8 +168,9 @@ served, and the log says so.
 
 `version` picks the `@kabinet/vue` release: exact (`'0.2.1'`) or a range (`'^0.2.1'`). By default it is the range
 this package speaks with. The CDN serves a range's newest release; `kabinet:install` downloads it, and running it
-again after a new release fetches that one. `kabinet:install --frontend` only downloads, writing no config or
-provider: for an app that builds its panel its own way, and for a deploy step.
+again after a new release fetches that one, and updates the installed plugins (below). `kabinet:install --frontend`
+only downloads the panel and `--plugins` only updates the plugins (`--frontend --plugins` does both), writing no
+config or provider: for an app that builds its panel its own way, and for a deploy step.
 
 `plugins` adds runtime plugins (`['/plugins/tabs/']`: folders with a `plugin.json`); they need no rebuild either.
 
@@ -177,6 +178,7 @@ provider: for an app that builds its panel its own way, and for a deploy step.
 
 ```sh
 php artisan kabinet:plugin install @kabinet/tinymce        # the newest release; @kabinet/tinymce@^0.1 for a range
+php artisan kabinet:plugin update                          # each to the newest release in its range
 php artisan kabinet:plugin list
 php artisan kabinet:plugin remove @kabinet/tinymce
 ```
@@ -184,7 +186,8 @@ php artisan kabinet:plugin remove @kabinet/tinymce
 It puts the plugin in `public/vendor/kabinet-plugins`, checked against the registry's hash, and the panel loads it
 without being listed in `plugins`. A plugin with a backend part names it in its `package.json`
 (`"kabinet": {"composer": "vendor/package"}`), and `install` requires that package unless the app has it already.
-`remove` leaves the backend part to you. `registry` (`url`, `token`; `KABINET_REGISTRY`, `KABINET_REGISTRY_TOKEN`)
+`update` keeps each plugin in the range it was installed with (`^` its release when none was given), so a new minor
+of a 0.x plugin waits for an `install` that names it. `remove` leaves the backend part to you. `registry` (`url`, `token`; `KABINET_REGISTRY`, `KABINET_REGISTRY_TOKEN`)
 is asked first, then npmjs.org: a private registry needs to hold only the packages that are not public.
 
 ### Theme

@@ -164,6 +164,30 @@ final class CommandsTest extends TestCase
         $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/'], Plugin::urls());
     }
 
+    public function test_install_updates_the_plugins_within_their_ranges(): void
+    {
+        $old = $this->tarball(['package/dist/plugin/plugin.json' => '{}', 'package/dist/plugin/index.js' => 'old']);
+        $new = $this->tarball(['package/dist/plugin/plugin.json' => '{}', 'package/dist/plugin/index.js' => 'new']);
+        $release = fn (string $tarball, string $url) => ['dist' => ['tarball' => $url, 'integrity' => 'sha512-'.base64_encode(hash('sha512', $tarball, true))]];
+        $versions = ['0.1.0' => $release($old, 'https://registry.npmjs.org/old.tgz')];
+        Http::fake(function ($request) use (&$versions, $old, $new) {
+            return match ($request->url()) {
+                'https://registry.npmjs.org/@kabinet/tabs' => Http::response(['dist-tags' => ['latest' => array_key_last($versions)], 'versions' => $versions]),
+                'https://registry.npmjs.org/old.tgz' => Http::response($old),
+                'https://registry.npmjs.org/new.tgz' => Http::response($new),
+                default => Http::response(null, 404),
+            };
+        });
+        $this->artisan('kabinet:plugin install @kabinet/tabs')->assertSuccessful();
+
+        // 0.1.1 is in `^0.1.0`, 0.2.0 isn't.
+        $versions += ['0.1.1' => $release($new, 'https://registry.npmjs.org/new.tgz'), '0.2.0' => $release($old, 'https://registry.npmjs.org/old.tgz')];
+        $this->artisan('kabinet:install --plugins')->expectsOutputToContain('Updated @kabinet/tabs 0.1.0 to 0.1.1')->assertSuccessful();
+
+        $this->assertSame('new', file_get_contents(public_path(Plugin::DIRECTORY.'/kabinet-tabs/index.js')));
+        $this->artisan('kabinet:install --plugins')->doesntExpectOutputToContain('Updated')->assertSuccessful();
+    }
+
     public function test_a_plugin_whose_download_does_not_match_its_hash_is_not_installed(): void
     {
         Http::fake([
