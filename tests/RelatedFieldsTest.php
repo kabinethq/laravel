@@ -28,6 +28,7 @@ final class RelatedFieldsTest extends TestCase
 
         $this->patchJson("/kabinet/resources/summarized_posts/records/$id", ['values' => ['summary.body' => 'Second']])->assertOk();
         $this->assertSame(['Second'], Note::pluck('body')->all(), 'the same note, changed');
+        $this->assertSame('ALPHA', $this->getJson("/kabinet/resources/summarized_posts/records/$id")->json('values')['heading'], 'read by `Field::value`');
 
         // Its rules are the form's: required, though the column is the related model's.
         $this->patchJson("/kabinet/resources/summarized_posts/records/$id", ['values' => ['summary.body' => '']])->assertUnprocessable()->assertJsonValidationErrors('summary.body');

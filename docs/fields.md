@@ -275,8 +275,15 @@ CheckboxList::make('tags')->options(fn () => Tag::query()->orderBy('name')->pluc
 
 The server accepts only a list of listed values, each once. A stored `null` shows as none ticked.
 
-The value needn't be a column: a model mutator works too, and a create doesn't require it. The panel reads such a
-value from the model's `kabinetValues()` method, which returns them by key; they stay out of the model's own JSON.
+The value needn't be a column: a model mutator works too, and a create doesn't require it. The field reads such a
+value with `value()`, which takes the record:
+
+```php
+CheckboxList::make('tag_ids')->value(fn (Client $client) => $client->tags()->pluck('id')->map(fn ($id) => (string) $id)->all()),
+```
+
+`value()` works on any field and only reads: a save still hands the value to the model under the field's key. The
+model's `kabinetValues()` method, which returns such values by key, works too; they stay out of the model's own JSON.
 
 ```php
 public function kabinetValues(): array

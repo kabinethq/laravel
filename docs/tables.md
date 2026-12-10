@@ -529,7 +529,7 @@ like any other filter. What a user may see is the policy's `scope`.
 :::
 
 `formMode` beats the resource's `FORM_MODE` for the records this table opens, their edit form and its
-**+ New**. A list can open records as pages while a relation table on a customer's page opens them in a
+**+ New**; `viewMode`, only their view page (`VIEW_MODE`). A list can open records as pages while a relation table on a customer's page opens them in a
 drawer:
 
 ```php

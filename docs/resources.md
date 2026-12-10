@@ -32,6 +32,7 @@ class SupplierResource extends Resource
     public const ICON = 'truck';            // optional: an icon's name in the frontend's registry (Lucide names)
     public const SORT = 10;                 // optional: its place in the menu among its siblings, lower first (see Menu)
     public const FORM_MODE = 'modal';       // page (default), modal or drawer
+    public const VIEW_MODE = 'page';        // optional: how the view page opens, FORM_MODE when absent
     public const SEARCH_TITLE = 'name';     // a table column: adds the resource to global search
     public const MENU = false;              // optional: keep it out of the menu built from resources
     public const READONLY = true;           // optional: no create or edit, whatever the policy says
@@ -394,6 +395,11 @@ own list and in a drawer from a customer's page:
 ```php
 Block::tabs([Block::tab('Orders', [Block::relation('orders', OrderResource::NAME, formMode: 'drawer')])]),
 ```
+
+The view page may open apart from the form: with `VIEW_MODE = 'page'` and `FORM_MODE = 'drawer'` a customer's card
+is a page, and its **Edit** opens the form in a drawer over it; after a save the card under it reloads. A table's
+`viewMode` does the same for the records it opens: `Block::relation('orders', OrderResource::NAME, viewMode: 'page',
+formMode: 'drawer')`.
 
 ### Relation managers
 

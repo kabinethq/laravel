@@ -17,7 +17,8 @@ final class SummarizedPostResource extends Resource
 
     public function form(): Form
     {
-        return Form::make([TextInput::make('title'), TextInput::make('status'), TextInput::make('summary.body')->label('Summary')->required()]);
+        return Form::make([TextInput::make('title'), TextInput::make('status'), TextInput::make('summary.body')->label('Summary')->required(),
+            TextInput::make('heading')->value(fn (Post $post) => strtoupper($post->title))]);
     }
 
     public function presets(): array
