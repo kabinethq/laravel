@@ -462,8 +462,29 @@ $kabinet->extend(DealerResource::class, fn (Extension $e) => $e
     ->blocks('edit', Block::relation('commissions', CommissionResource::NAME, formMode: 'drawer')));
 ```
 
+Or a tab at the end of the resource's tabs, when the resource names them. `sort` orders the added tabs among
+themselves; the name stays on the server:
+
+```php
+// ClientResource::pages()
+'edit' => [Block::form(self::NAME), Block::tabs([Block::tab('Phones', [/* ... */])], name: 'client')],
+
+// another module
+$kabinet->extend(ClientResource::class, fn (Extension $e) => $e
+    ->tab('client', 'Orders', [Block::relation('orders', OrderResource::NAME)], sort: 20));
+```
+
+Tabs of one name on several pages (`view` and `edit`) all get the tab. The name is optional: unnamed tabs take
+no tabs from modules. To put the added tabs in the middle of its own, the resource places them by hand, with or
+without a name on the block:
+
+```php
+Block::tabs([Block::tab('Phones', [/* ... */]), ...$this->extensionTabs('client'), Block::tab('Groups', [/* ... */])])
+```
+
 - **Any order.** A module may extend a resource before it is registered, or one that never is (its module is off).
 - **Same access.** Added fields, columns and actions pass the same checks as the resource's own: `visible()`,
   the policy, `authorize()`.
 - **Clashes fail the boot.** A key the resource or another module already uses is an error that names the class
-  that called `extend`: so is a relation already on the page, and a block for a page the resource doesn't have.
+  that called `extend`: so is a relation already on the page, a tab label already in its tabs, a block for a page the
+  resource doesn't have, and a tab for tabs it doesn't name.
