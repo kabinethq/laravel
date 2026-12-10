@@ -6,6 +6,8 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Kabinet\Ports\Relations;
@@ -50,6 +52,26 @@ final class EloquentRelations implements Relations
         $key = $related->getRelated()->getQualifiedKeyName();
 
         return $query->whereIn($key, $related->getQuery()->select($key));
+    }
+
+    public function ownsOne(string $model, string $relation): bool
+    {
+        $related = self::declares($model, $relation) ? (new $model)->{$relation}() : null;
+
+        return $related instanceof HasOne || $related instanceof MorphOne;
+    }
+
+    public function one(object $parent, string $relation): object
+    {
+        // A new one (none yet, or `withDefault()`'s) is tied to the parent's key as it is now: a record read
+        // before its parent was saved had none.
+        $related = $parent->getRelationValue($relation);
+        if ($related === null || ! $related->exists) {
+            $related = $parent->{$relation}()->make($related?->getAttributes() ?? []);
+        }
+        $parent->setRelation($relation, $related);
+
+        return $related;
     }
 
     public function joining(object $parent, string $relation): array

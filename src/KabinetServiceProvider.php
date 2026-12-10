@@ -41,6 +41,8 @@ final class KabinetServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // A config published by an older release lacks the newer keys; the stub fills them in.
+        $this->mergeConfigFrom(__DIR__.'/../stubs/config.stub', 'kabinet');
         Backend::use(
             new EloquentRecords,
             new EloquentQueries,

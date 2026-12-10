@@ -302,6 +302,16 @@ the moment each picked day begins in the user's time zone. Days on a date-time c
 the app's time zone's days. `timezone('Europe/Kyiv')` picks the days in that zone instead, over the panel's
 [`kabinet.timezone`](./#time-zone); it implies `time()`.
 
+### TextFilter
+
+A text field. By default the column must equal the text; `query()` matches it the app's own way, such as a
+phone number normalized and looked up exactly. The value arrives trimmed; a blank field filters nothing.
+
+```php
+TextFilter::make('phone')->label('Phone')
+    ->query(fn (Builder $clients, string $phone) => $clients->whereHas('phones', fn (Builder $phones) => $phones->where('phone', Phone::e164($phone)))),
+```
+
 ### TrashedFilter
 
 For a model with Eloquent's `SoftDeletes`. Without it, a list shows live records only.
@@ -325,6 +335,31 @@ A term that is exactly a record's key, such as `42` or a lowercase UUID, also fi
 A table without a `searchable()` column has no search box, and a `search` request to it is a `422`.
 
 Search runs inside the user's scope and next to the filters: it narrows what the filters already selected.
+
+### Your own search
+
+`search()` replaces the column search with the app's query, such as an exact lookup on an indexed column picked
+by what the term looks like. The table is then searchable without `searchable()` columns. The query runs in a
+group of its own, so its `orWhere` doesn't escape the filters.
+
+```php
+Table::make()->search(fn (Builder $clients, string $term) => match (true) {
+    str_contains($term, '@') => $clients->where('email', $term),
+    ctype_digit($term) => $clients->whereKey($term)->orWhereHas('companies', fn (Builder $c) => $c->where('code', $term)),
+    default => $clients->whereHas('phones', fn (Builder $p) => $p->where('phone', Phone::e164($term))),
+})
+```
+
+### Changing the list's query
+
+`query()` changes the list's query after its search and filters, given the filter values as the client sends
+them (defaults filled in). A computed column then reads what it eager loaded, narrowed by a filter, without N+1.
+
+```php
+Table::make()
+    ->columns([TextColumn::make('manager')->computed(fn (Client $client) => $client->management?->manager?->name)])
+    ->query(fn (Builder $clients, array $filters) => $clients->with(['management' => fn ($m) => $m->where('project_id', $filters['project'] ?? null)]))
+```
 
 ### Global search
 

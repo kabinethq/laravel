@@ -5,6 +5,7 @@ namespace Kabinet\Laravel\Tests\Fixtures;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 final class Post extends Model
 {
@@ -29,5 +30,11 @@ final class Post extends Model
     public function notes(): MorphMany
     {
         return $this->morphMany(Note::class, 'noteable');
+    }
+
+    /** One note of its own, edited on its form: a morph-one with a default, as an app's profile is. */
+    public function summary(): MorphOne
+    {
+        return $this->morphOne(Note::class, 'noteable')->withDefault();
     }
 }

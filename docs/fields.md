@@ -37,6 +37,28 @@ as by any column. Deeper keys chain: `options->phone->ext`.
 A key in JSON may hold null, so an empty field stores null there. `NumberInput` shows a number stored as text
 (`"1"`) as the number, and saves it back as one.
 
+### A column of a related record
+
+A field may edit a column of the record's has-one or morph-one related record: `TextInput::make('info.surname')`.
+The form reads it from the related record and writes it there after saving the record; a record without one
+gets it made, tied to the record (`withDefault()` works too). Fields of one relation go in one save.
+
+```php
+public function info(): MorphOne
+{
+    return $this->morphOne(ClientInfo::class, 'client')->withDefault();
+}
+
+Form::make([
+    TextInput::make('info.surname')->label('Surname')->required(),
+    TextInput::make('info.name')->label('Name'),
+    TextInput::make('email')->label('Email'),
+])
+```
+
+The relation must be a has-one or morph-one of the model, one level deep, or the panel fails to boot. The field's
+rules are the form's; `unique()` doesn't look into the related table.
+
 ## Shared options
 
 Every field has these methods.

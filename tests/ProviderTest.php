@@ -35,6 +35,17 @@ final class ProviderTest extends TestCase
         $this->assertSame('kabinet', config('auth.guards.kabinet.provider'));
     }
 
+    public function test_a_config_published_by_an_older_release_gets_the_newer_keys(): void
+    {
+        $this->app['config']->set('kabinet', ['prefix' => '/admin-api']);
+
+        $this->app->register(KabinetServiceProvider::class, force: true);
+
+        $this->assertSame('/admin-api', config('kabinet.prefix'));
+        $this->assertFalse(config('kabinet.actions_menu'));
+        $this->assertArrayHasKey('url', config('kabinet.registry'));
+    }
+
     public function test_its_routes_are_under_the_default_prefix(): void
     {
         $this->getJson('/kabinet/me')->assertUnauthorized();
