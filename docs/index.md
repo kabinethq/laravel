@@ -190,6 +190,13 @@ without being listed in `plugins`. A plugin with a backend part names it in its 
 of a 0.x plugin waits for an `install` that names it. `remove` leaves the backend part to you. `registry` (`url`, `token`; `KABINET_REGISTRY`, `KABINET_REGISTRY_TOKEN`)
 is asked first, then npmjs.org: a private registry needs to hold only the packages that are not public.
 
+A plugin's options go in `plugin_options`, by package name; each plugin's docs say which it has:
+
+```php
+// config/kabinet.php
+return ['plugin_options' => ['@kabinethq/tabs' => ['new' => 'start']]];
+```
+
 ### Theme
 
 The panel opens in the device's look (`system`) with no switcher. Set `kabinet.theme` to start it `light` or

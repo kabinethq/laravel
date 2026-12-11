@@ -22,6 +22,9 @@ return [
     // `php artisan kabinet:plugin install` puts in public/vendor/kabinet-plugins load without being listed here.
     'plugins' => [],
 
+    // Their options, by package name, such as `'@kabinethq/tabs' => ['new' => 'start']`: each plugin's docs say which.
+    'plugin_options' => [],
+
     // Where kabinet:plugin and kabinet:install look for packages before npmjs.org, and the token it takes.
     'registry' => ['url' => env('KABINET_REGISTRY'), 'token' => env('KABINET_REGISTRY_TOKEN')],
 

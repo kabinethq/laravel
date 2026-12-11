@@ -63,6 +63,7 @@ final class KabinetServiceProvider extends ServiceProvider
         Backend::timezone($this->app['config']->get('kabinet.timezone'));
         $brand = $this->app['config']->get('kabinet.brand', []);
         Backend::brand($brand['name'] ?? null, $brand['logo'] ?? null);
+        Backend::pluginOptions($this->app['config']->get('kabinet.plugin_options', []));
         Backend::translateWith(new LaravelTranslator);
     }
 
