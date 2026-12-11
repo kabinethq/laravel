@@ -39,22 +39,23 @@ return [
     'buttons' => null,
 
     // Cards' headings: `plain`, a title over the toolbar, or `bar`, a strip across the card's top with its actions
-    // at the right. A table block may give its own text or none (`heading: false`).
-    'headings' => 'plain',
+    // at the right (`null`: the theme's default, else `plain`). A table block may give its own text or none
+    // (`heading: false`).
+    'headings' => null,
 
-    // Every table's look; a table may say its own (`->perPage()`, `->density()`, `->sticky()`, `->filtersDropdown()`,
+    // Every table's look; a table may say its own; `null` leaves it to the theme, else the panel's default (`->perPage()`, `->density()`, `->sticky()`, `->filtersDropdown()`,
     // `->filterDisplay()`, `->actionsColumn()`).
     'tables' => [
         // The page size, and the sizes the user may pick.
         'per_page' => 10,
         'per_page_options' => [10, 25, 50, 100],
         // `normal` or `compact` rows; the user may switch in a table's settings.
-        'density' => 'normal',
+        'density' => null,
         // The header row (and the first column) stay on screen as the table scrolls.
-        'sticky' => ['header' => false, 'column' => false],
+        'sticky' => ['header' => null, 'column' => null],
         // `menu`: filters behind a Filters button next to the search, as Nova shows them; `label` and `count`: what
         // that button shows (neither: its icon alone); `chips`: the active filters under the toolbar.
-        'filters' => ['menu' => false, 'label' => true, 'count' => true, 'chips' => true],
+        'filters' => ['menu' => null, 'label' => null, 'count' => null, 'chips' => null],
         // `column`: rows open by View / Edit / Delete buttons instead of a click (`true`, or a list such as
         // `['view', 'edit']`); `menu`: those buttons in the row's menu, above its actions.
         'actions' => ['column' => false, 'menu' => false],

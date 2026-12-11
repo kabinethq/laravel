@@ -238,7 +238,8 @@ return ['buttons' => 'icon'];
 ### Headings
 
 A table's title sits above its toolbar, with its actions (+ New, standalone actions) at its right; a table without a
-title ends its toolbar with them. Set `kabinet.headings` to `bar` to draw every card's title as a strip across its top,
+title ends its toolbar with them. Left at `null`, the theme decides (a theme may draw bars), else `plain`. Set
+`kabinet.headings` to `bar` to draw every card's title as a strip across its top,
 in the accent color (CSS `--panel-heading-bg` and `--panel-heading-text` change it). A section around just one table
 lends it its title, so the table's actions stand in the section's bar.
 
@@ -252,20 +253,21 @@ A table block may give its own title or none: `Block::relation('logins', LoginRe
 
 ### Tables
 
-`kabinet.tables` sets every table's look; a table may say its own with the method in brackets.
+`kabinet.tables` sets every table's look; a table may say its own with the method in brackets. A look left at `null`
+(the default) isn't sent: the theme's default applies, else the panel's, shown in the comments.
 
 ```php
 // config/kabinet.php
 'tables' => [
     'per_page' => 10,                          // ->perPage()
     'per_page_options' => [10, 25, 50, 100],   // ->perPageOptions(); per_page joins them
-    'density' => 'normal',                     // ->density('compact')
-    'sticky' => ['header' => false, 'column' => false],  // ->sticky(header: true, column: true)
+    'density' => null,                         // normal | compact; ->density('compact')
+    'sticky' => ['header' => null, 'column' => null],  // off; ->sticky(header: true, column: true)
     'filters' => [
-        'menu' => false,    // the filters behind a Filters button next to the search, as Nova shows them; ->filtersDropdown()
-        'label' => true,    // the button's label; false: its icon alone; ->filterDisplay(label: false)
-        'count' => true,    // how many filters are set, as a badge on it; ->filterDisplay(count: false)
-        'chips' => true,    // the row of set filters under the toolbar; ->filterDisplay(chips: false)
+        'menu' => null,     // off: the filters behind a Filters button next to the search, as Nova shows them; ->filtersDropdown()
+        'label' => null,    // on: the button's label; false: its icon alone; ->filterDisplay(label: false)
+        'count' => null,    // on: how many filters are set, as a badge on it; ->filterDisplay(count: false)
+        'chips' => null,    // on: the row of set filters under the toolbar; ->filterDisplay(chips: false)
     ],
     'actions' => [
         'column' => false,  // rows open by View / Edit / Delete icons, not a click, or a list such as ['view', 'edit']; ->actionsColumn()

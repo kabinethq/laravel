@@ -42,7 +42,7 @@ final class ProviderTest extends TestCase
         $this->app->register(KabinetServiceProvider::class, force: true);
 
         $this->assertSame('/admin-api', config('kabinet.prefix'));
-        $this->assertSame('normal', config('kabinet.tables.density'));
+        $this->assertSame(10, config('kabinet.tables.per_page'));
         $this->assertArrayHasKey('url', config('kabinet.registry'));
     }
 
