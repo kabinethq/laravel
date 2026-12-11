@@ -11,7 +11,7 @@ final class RelationsTest extends TestCase
 {
     public function test_a_morph_many_relation_is_has_many_without_a_foreign_key(): void
     {
-        $this->assertSame(['model' => Note::class, 'links' => false, 'foreign_key' => null], (new EloquentRelations)->many(Post::class, 'notes'));
+        $this->assertSame(['model' => Note::class, 'links' => false, 'foreign_key' => null, 'keys' => ['noteable_type', 'noteable_id']], (new EloquentRelations)->many(Post::class, 'notes'));
     }
 
     public function test_only_relations_the_model_declares_count(): void

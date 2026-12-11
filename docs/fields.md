@@ -428,6 +428,7 @@ Repeater::make('contacts')->label('Contacts')->fields([
 | `fields(array $fields)` | The fields of one row. Required. |
 | `minItems(int $min)` | At least `$min` rows. |
 | `maxItems(int $max)` | At most `$max` rows. |
+| `inline()` | A row's fields on one line, their labels once above the rows; stacked again on a phone. |
 
 A row field must be a `TextInput`, `MarkdownEditor`, `NumberInput`, `DatePicker`, `DateTimePicker`, `Select`
 or `Toggle`, with none of `visible`, `readonly`, `unique`, `sync`, `default`, `dependsOn` or `visibleWhen`.

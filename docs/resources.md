@@ -423,6 +423,15 @@ panel reads the rest from the relation itself and checks both at boot.
 The list is the other resource's own: its scope, its policies. `recordFilter` still works for a filter that
 isn't a relation.
 
+Every row is the page record's, so the columns that only say so (the foreign key, a morph's type and id) are left
+out. To show other columns, or the table's in another order, name them; any table block takes `columns`:
+
+```php
+Block::relation('phones', PhoneResource::NAME, columns: ['phone', 'type', 'default']),
+```
+
+A key that isn't a column of the resource's table throws at boot.
+
 For two tables side by side, where picking a row in one filters the other, see [Pages](./pages).
 
 ## Record pages

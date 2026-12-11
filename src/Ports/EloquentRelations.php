@@ -25,7 +25,7 @@ final class EloquentRelations implements Relations
         return match (true) {
             // Morph-to-many is a BelongsToMany too.
             $related instanceof BelongsToMany => ['model' => $related->getRelated()::class, 'links' => true, 'foreign_key' => null],
-            $related instanceof MorphMany => ['model' => $related->getRelated()::class, 'links' => false, 'foreign_key' => null],
+            $related instanceof MorphMany => ['model' => $related->getRelated()::class, 'links' => false, 'foreign_key' => null, 'keys' => [$related->getMorphType(), $related->getForeignKeyName()]],
             $related instanceof HasMany => ['model' => $related->getRelated()::class, 'links' => false, 'foreign_key' => $related->getForeignKeyName()],
             default => null,
         };
