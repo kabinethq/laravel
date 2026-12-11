@@ -198,6 +198,10 @@ you pass a `query`, the database column it compares. These methods work on every
 | `required()` | it can't be cleared: without a value the list takes `default`, which it then needs |
 | `visible(Closure $visible)` | who may see and use the filter |
 
+The Filters menu (`kabinet.tables.filters.menu`) lists every filter, those a column's header shows too, in the
+order of `filters()`. Its "Remember filters" keeps the table's filters, search and sort in the browser, per page
+without the record's id (`/resources/clients/:id/edit`); a link that carries its own filters wins.
+
 `query` gets the query builder and the value after the filter has parsed and checked it: a `bool`, an
 option's value, or a range `['min' => ?int, 'max' => ?int]`. The core runs it inside a parenthesised group
 of its own, so an `orWhere` in it can't widen the user's scope. Keep the value a bound parameter.
@@ -299,7 +303,8 @@ DateRangeFilter::make('shipped_at')->label('Shipped at')->time(),
 
 The request sends `filter[placed_on][from]=2026-12-01&filter[placed_on][before]=2026-12-08`: `from` is
 inclusive and `before` exclusive, so that is the first week of December. Either end may be left out. The
-user picks days, inclusive on both ends; the frontend sends the day after the last one as `before`.
+user picks days, inclusive on both ends; the frontend sends the day after the last one as `before`. Below the
+days it offers Today, Yesterday, Last 7 days, This month and Last month, in the user's calendar.
 
 The ends are days (`YYYY-MM-DD`), or with `time()` moments in UTC (`2026-11-30T22:00:00Z`): the frontend sends
 the moment each picked day begins in the user's time zone. Days on a date-time column without `time()` are
