@@ -70,6 +70,7 @@ dot (`category.name`, see [Relation columns](#relation-columns)). These methods 
 | `label(string $label)` | the column's heading |
 | `sortable(?Closure $sortBy = null)` | users may sort by it; see [Sorting](#sorting) |
 | `width(string $width)` | a CSS length such as `8rem`, `120px`, `20%` or `12ch`; columns without one share the rest |
+| `toggleable(bool $hidden = false)` | the user may hide the column in the table's settings (⚙), or with `hidden: true` show it |
 | `filter(string $key)` | shows filter `key` in the column's header instead of the filter bar |
 | `edit(string $key)` | users may change form field `key` from the cell; see [Inline edit](#inline-edit) |
 | `visible(Closure $visible)` | who sees the column; see [Who sees what](#who-sees-what) |
@@ -197,6 +198,10 @@ you pass a `query`, the database column it compares. These methods work on every
 | `default(mixed $value)` | the value it starts with: an option, `true`, a range's `['min' => 5]`; a closure is asked on every request |
 | `required()` | it can't be cleared: without a value the list takes `default`, which it then needs |
 | `visible(Closure $visible)` | who may see and use the filter |
+
+Each table's settings (⚙ next to the search) let the user hide or show its `toggleable` columns, pick its density
+and rows per page, and drag a header's edge to move the border between two columns; Reset goes back to the
+server's. The browser keeps them per page without the record's id, as "Remember filters" does.
 
 The Filters menu (`kabinet.tables.filters.menu`) lists every filter, those a column's header shows too, in the
 order of `filters()`. Its "Remember filters" keeps the table's filters, search and sort in the browser, per page
