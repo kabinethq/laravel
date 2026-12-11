@@ -62,6 +62,9 @@ final class RecordsTest extends TestCase
         $this->assertSame($this->posts['Gamma'], $page->json('data.0.id'));
 
         $this->assertSame(['Beta'], $this->titles('?search=eta'));
+        // Narrowed, the list also counts every record in the scope.
+        $meta = $this->getJson('/kabinet/resources/posts/records?search=eta')->json('meta');
+        $this->assertSame([1, 4], [$meta['filtered'], $meta['total']]);
     }
 
     public function test_search_takes_wildcards_and_the_escape_literally(): void

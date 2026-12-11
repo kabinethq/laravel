@@ -48,6 +48,7 @@ except where a section below says otherwise:
 | Method | Effect |
 | --- | --- |
 | `label(string $label)` | the entry's label |
+| `copyable()` | a button next to the value copies it as shown |
 | `visible(Closure $visible)` | an extra check on who sees it, on top of the field and column it shows |
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed entries](#computed-entries) |

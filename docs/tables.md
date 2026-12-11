@@ -48,6 +48,7 @@ public function table(): Table
 | `perPageOptions(array $sizes)` | the page sizes the UI offers; must include `perPage` |
 | `refresh(int $seconds)` | the client reloads the page it shows every N seconds while it is on screen |
 | `paginated(false)` | every row on one page, no pager; at most 1000 rows ([Without pages](./sources#without-pages)) |
+| `countTotal(false)` | while filters or a search narrow the list, it doesn't also count every record (`34 of 340 rows`): one query less on a large table |
 | `searchable(false)` | no search box though columns are searchable, and no global search hits; selects that look its records up still search |
 | `filtersDropdown(bool $dropdown = true)` | the filters behind a Filters button next to the search, as Nova shows them; without it, as `kabinet.tables.filters.menu` says |
 | `filterDisplay(?bool $label, ?bool $count, ?bool $chips)` | the Filters button's label and count badge, and the row of set filters; those not given as `kabinet.tables.filters` says |
@@ -70,6 +71,7 @@ dot (`category.name`, see [Relation columns](#relation-columns)). These methods 
 | `label(string $label)` | the column's heading |
 | `sortable(?Closure $sortBy = null)` | users may sort by it; see [Sorting](#sorting) |
 | `width(string $width)` | a CSS length such as `8rem`, `120px`, `20%` or `12ch`; columns without one share the rest |
+| `copyable()` | a button next to the value copies it as shown |
 | `toggleable(bool $hidden = false)` | the user may hide the column in the table's settings (⚙), or with `hidden: true` show it |
 | `filter(string $key)` | shows filter `key` in the column's header instead of the filter bar |
 | `edit(string $key)` | users may change form field `key` from the cell; see [Inline edit](#inline-edit) |
