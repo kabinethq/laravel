@@ -19,7 +19,8 @@ return [
     'version' => null,
 
     // More runtime plugins for the prebuilt panel: folders with a plugin.json, such as '/plugins/tabs/'. The ones
-    // `php artisan kabinet:plugin install` puts in public/vendor/kabinet-plugins load without being listed here.
+    // `php artisan kabinet:plugin install` puts in public/vendor/kabinet-plugins load without being listed here. A local
+    // folder's URL gets its plugin.json's hash, so a changed manifest reaches browsers past any CDN cache.
     'plugins' => [],
 
     // Their options, by package name, such as `'@kabinethq/tabs' => ['new' => 'start']`: each plugin's docs say which.

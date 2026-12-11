@@ -69,6 +69,16 @@ final class Frontend
         return is_file($version) && is_file(public_path(self::DIRECTORY.'/kabinet.js')) ? trim(file_get_contents($version)) : null;
     }
 
+    /** A local plugin folder gets its plugin.json's hash in the URL: an edited manifest busts the browser's and CDN's copy. */
+    private static function versioned(string $folder): string
+    {
+        $manifest = public_path(trim($folder, '/').'/plugin.json');
+
+        return str_starts_with($folder, '/') && ! str_contains($folder, '?') && is_file($manifest)
+            ? $folder.'?v='.substr(md5_file($manifest), 0, 12)
+            : $folder;
+    }
+
     public function __invoke(): Response
     {
         $local = config('kabinet.frontend', 'local') === 'local' ? self::downloaded() : null;
@@ -78,7 +88,7 @@ final class Frontend
             'base' => Backend::prefix(),
             'path' => '/'.trim((string) config('kabinet.path'), '/'),
             'locale' => app()->getLocale(),
-            'plugins' => [...Plugin::urls(), ...config('kabinet.plugins', [])],
+            'plugins' => [...Plugin::urls(), ...array_map(self::versioned(...), config('kabinet.plugins', []))],
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $e = fn (string $value) => htmlspecialchars($value, ENT_QUOTES);
 

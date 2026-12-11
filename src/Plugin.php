@@ -46,13 +46,17 @@ final class Plugin extends Command
     }
 
     /**
-     * The installed plugins' folders, as the panel loads them.
+     * The installed plugins' folders, as the panel loads them. The version in the URL reaches plugin.json and its
+     * files, so a browser or CDN fetches them anew after an update.
      *
      * @return list<string>
      */
     public static function urls(): array
     {
-        return array_map(fn (array $package) => asset(self::DIRECTORY.'/'.self::folder($package['name'])).'/', self::installed());
+        return array_map(
+            fn (array $package) => asset(self::DIRECTORY.'/'.self::folder($package['name'])).'/?v='.rawurlencode($package['version']),
+            self::installed(),
+        );
     }
 
     private function install(string $name, ?string $range): int

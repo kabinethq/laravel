@@ -34,6 +34,18 @@ final class FrontendTest extends TestCase
         $this->get('http://shop.example.test/resources/posts')->assertNotFound();
     }
 
+    public function test_a_local_plugin_folder_carries_its_manifests_hash(): void
+    {
+        (new Filesystem)->ensureDirectoryExists(public_path('kabinet-test-theme'));
+        file_put_contents(public_path('kabinet-test-theme/plugin.json'), '{}');
+        config(['kabinet.plugins' => ['/kabinet-test-theme/', 'https://cdn.example.test/x/']]);
+
+        $hash = substr(md5('{}'), 0, 12);
+        $this->get('http://admin.example.test/')
+            ->assertSee('"plugins":["/kabinet-test-theme/?v='.$hash.'","https://cdn.example.test/x/"]', false);
+        (new Filesystem)->deleteDirectory(public_path('kabinet-test-theme'));
+    }
+
     public function test_the_apps_own_copy_wins_over_the_cdn(): void
     {
         (new Filesystem)->ensureDirectoryExists(public_path(Frontend::DIRECTORY));

@@ -157,11 +157,11 @@ final class CommandsTest extends TestCase
         $this->assertSame('tabs', file_get_contents(public_path(Plugin::DIRECTORY.'/kabinet-tabs/index.js')));
         Http::assertSent(fn ($request) => $request->url() === 'https://npm.example.test/tabs.tgz' && $request->hasHeader('Authorization', 'Bearer secret'));
         Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://registry.npmjs.org') && $request->hasHeader('Authorization'));
-        $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tabs').'/', asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/'], Plugin::urls());
+        $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tabs').'/?v=0.1.1', asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/?v=0.1.0'], Plugin::urls());
         $this->artisan('kabinet:plugin list')->expectsOutputToContain('@kabinet/tabs')->assertSuccessful();
 
         $this->artisan('kabinet:plugin remove @kabinet/tabs')->expectsOutputToContain('composer remove laravel/framework')->assertSuccessful();
-        $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/'], Plugin::urls());
+        $this->assertSame([asset(Plugin::DIRECTORY.'/kabinet-tinymce').'/?v=0.1.0'], Plugin::urls());
     }
 
     public function test_install_updates_the_plugins_within_their_ranges(): void
