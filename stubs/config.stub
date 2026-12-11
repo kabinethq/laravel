@@ -38,6 +38,10 @@ return [
     // How buttons show: `icon`, `label` or `both` (`null`: both); an action may say its own (`->button('icon')`).
     'buttons' => null,
 
+    // Cards' headings: `plain`, a title over the toolbar, or `bar`, a strip across the card's top with its actions
+    // at the right. A table block may give its own text or none (`heading: false`).
+    'headings' => 'plain',
+
     // Tables' filters behind a Filters button next to the search, as Nova shows them; a table may say its own
     // (`->filtersDropdown()`).
     'filters_dropdown' => false,

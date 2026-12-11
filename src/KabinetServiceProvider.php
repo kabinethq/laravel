@@ -58,6 +58,7 @@ final class KabinetServiceProvider extends ServiceProvider
         $theme = $this->app['config']->get('kabinet.theme', []);
         Backend::theme($theme['default'] ?? 'system', $theme['switcher'] ?? false, $theme['name'] ?? null, $theme['picker'] ?? false);
         Backend::buttons($this->app['config']->get('kabinet.buttons'));
+        Backend::headings($this->app['config']->get('kabinet.headings', 'plain'));
         Backend::filtersDropdown((bool) $this->app['config']->get('kabinet.filters_dropdown', false));
         Backend::actionsColumn($this->app['config']->get('kabinet.actions_column', false), (bool) $this->app['config']->get('kabinet.actions_menu', false));
         Backend::timezone($this->app['config']->get('kabinet.timezone'));

@@ -235,6 +235,21 @@ Buttons show an icon and their label. Set `kabinet.buttons` to `label` for text 
 return ['buttons' => 'icon'];
 ```
 
+### Headings
+
+A table's title sits above its toolbar, with its actions (+ New, standalone actions) at its right; a table without a
+title ends its toolbar with them. Set `kabinet.headings` to `bar` to draw every card's title as a strip across its top,
+in the accent color (CSS `--panel-heading-bg` and `--panel-heading-text` change it). A section around just one table
+lends it its title, so the table's actions stand in the section's bar.
+
+```php
+// config/kabinet.php
+return ['headings' => 'bar'];
+```
+
+A table block may give its own title or none: `Block::relation('logins', LoginResource::NAME, heading: 'Sign-ins')`,
+`heading: false`.
+
 ### Filters dropdown
 
 A table's filters sit in its toolbar. Set `kabinet.filters_dropdown` to `true` to put every table's filters behind a

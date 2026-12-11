@@ -66,6 +66,7 @@ The options read the same on every kind:
 | `label('Duplicate')` | the button's text; the name, capitalized, by default |
 | `confirm('Sure?')` | asks before running |
 | `group('More')` | shows the action in a dropdown with others of the group |
+| `inMenu()` | puts its button in the `⋯` menu where it shows (a card's header, a bulk bar), after the others |
 | `destructive()` | shows it red |
 | `showOn('table', 'view', 'edit')` | where a record action shows: a table's rows, the view page, the edit form; without it, `table` and `view` |
 | `icon('send')` | an icon on its button: a name the frontend's icons have (Lucide's) |

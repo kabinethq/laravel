@@ -232,6 +232,9 @@ An `infolist` block belongs only on a resource's own view page, and only for a r
 infolist. Anywhere else, the panel fails at boot. The same goes for `recordFilter`, which belongs only on
 view and edit pages.
 
+A related table is titled with its resource's label, unless a section around it says what it is. Give it your own
+title with `heading: 'Sign-ins'`, or none with `heading: false` (in a tab, say).
+
 ## How it relates to the form and table
 
 | | Form | Table | Infolist |
