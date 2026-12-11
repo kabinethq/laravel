@@ -58,7 +58,7 @@ final class RecordsTest extends TestCase
     {
         $page = $this->getJson('/kabinet/resources/posts/records?sort=-title&per_page=2&page=1')->assertOk();
         $this->assertSame(['Gamma', 'Epsilon'], $page->json('data.*.values.title'));
-        $this->assertSame(['page' => 1, 'per_page' => 2, 'total' => 4, 'last_page' => 2], $page->json('meta'));
+        $this->assertSame(['page' => 1, 'per_page' => 2, 'filtered' => 4, 'last_page' => 2], $page->json('meta'));
         $this->assertSame($this->posts['Gamma'], $page->json('data.0.id'));
 
         $this->assertSame(['Beta'], $this->titles('?search=eta'));

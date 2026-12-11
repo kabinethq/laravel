@@ -26,8 +26,8 @@ final class RecordPagesTest extends TestCase
         $secret = Post::create(['title' => 'Beta', 'status' => 'secret', 'user_id' => $user->id]);
 
         $schema = $this->getJson('/kabinet/resources/paged_posts/schema')->assertOk();
-        $this->assertSame([['name' => 'stats', 'label' => 'Stats']], $schema->json('record_pages'));
-        $this->assertSame('infolist', $schema->json('pages.stats.0.type'));
+        $this->assertSame(['name' => 'stats', 'label' => 'Stats'], array_diff_key($schema->json('pages.record.0'), ['layout' => 1]));
+        $this->assertSame('infolist', $schema->json('pages.record.0.layout.0.type'));
 
         $this->getJson("/kabinet/resources/paged_posts/records/{$post->id}/view?page=stats")->assertOk()->assertJsonPath('values.title', 'Alpha');
         $this->getJson("/kabinet/resources/paged_posts/records/{$secret->id}/view?page=stats")->assertForbidden();

@@ -24,7 +24,7 @@ final class TableQueriesTest extends TestCase
         $titles = fn (string $query) => $this->getJson("/kabinet/resources/searched_posts/records?$query")->assertOk()->json('data.*.values.title');
 
         $table = $this->getJson('/kabinet/resources/searched_posts/schema')->json('table');
-        $this->assertTrue($table['searchable'], 'searchable without searchable columns');
+        $this->assertTrue($table['ui']['search'], 'searchable without searchable columns');
         $this->assertSame('TextFilter', $table['filters'][0]['component']);
 
         // Its own search: an exact title or status, not `LIKE` ("Draft notes" doesn't match "draft").

@@ -120,7 +120,7 @@ driver:
 | `centrifugo` | `transport: centrifugo`, `url` (the WebSocket endpoint) | `kabinet.users#{id}` |
 | anything else (`log`, `null`, Ably, …) | `null`: the frontend only polls | — |
 
-Both transports also carry `authEndpoint` (`{prefix}/broadcasting/auth`), `channel` and `event`
+Both transports also carry `auth_endpoint` (`{prefix}/broadcasting/auth`), `channel` and `event`
 (`notification.created`). The event's payload is the same item the list returns. Secrets never leave the
 server.
 

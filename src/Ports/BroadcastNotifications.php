@@ -46,7 +46,7 @@ final class BroadcastNotifications implements Notifications
         return $where === null ? null : [
             'transport' => $transport,
             ...$where,
-            'authEndpoint' => Backend::url('/broadcasting/auth'),
+            'auth_endpoint' => Backend::url('/broadcasting/auth'),
             'channel' => Notification::channel($user)->name,
             'event' => Realtime::EVENT,
         ];
