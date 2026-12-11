@@ -250,30 +250,32 @@ return ['headings' => 'bar'];
 A table block may give its own title or none: `Block::relation('logins', LoginResource::NAME, heading: 'Sign-ins')`,
 `heading: false`.
 
-### Filters dropdown
+### Tables
 
-A table's filters sit in its toolbar. Set `kabinet.filters_dropdown` to `true` to put every table's filters behind a
-Filters button next to the search, as Nova shows them; a table may say its own with `->filtersDropdown()` or
-`->filtersDropdown(false)`.
+`kabinet.tables` sets every table's look; a table may say its own with the method in brackets.
 
 ```php
 // config/kabinet.php
-return ['filters_dropdown' => true];
+'tables' => [
+    'per_page' => 10,                          // ->perPage()
+    'per_page_options' => [10, 25, 50, 100],   // ->perPageOptions(); per_page joins them
+    'density' => 'normal',                     // ->density('compact')
+    'sticky' => ['header' => false, 'column' => false],  // ->sticky(header: true, column: true)
+    'filters' => [
+        'menu' => false,    // the filters behind a Filters button next to the search, as Nova shows them; ->filtersDropdown()
+        'label' => true,    // the button's label; false: its icon alone; ->filterDisplay(label: false)
+        'count' => true,    // how many filters are set, as a badge on it; ->filterDisplay(count: false)
+        'chips' => true,    // the row of set filters under the toolbar; ->filterDisplay(chips: false)
+    ],
+    'actions' => [
+        'column' => false,  // rows open by View / Edit / Delete icons, not a click, or a list such as ['view', 'edit']; ->actionsColumn()
+        'menu' => false,    // View, Edit and Delete in the row's menu, above its actions; ->actionsColumn(menu: true)
+    ],
+],
 ```
 
-### Actions column
-
-A click on a table's row opens its record. Set `kabinet.actions_column` to open records by buttons instead: each
-row gets View, Edit and Delete as icons (only those the user may use) and its actions in one menu, and a click on
-the row does nothing. `true` shows all three; a list shows those named. A table may say its own with
-`->actionsColumn()`, `->actionsColumn(['view', 'edit'])` or `->actionsColumn(false)`. With `kabinet.actions_menu`
-(or `->actionsColumn(menu: true)`) View, Edit and Delete go in the row's menu too, above its actions, and the row
-shows that menu alone.
-
-```php
-// config/kabinet.php
-return ['actions_column' => ['view', 'edit']];
-```
+With the actions column each row shows only the buttons the user may use, its actions in one menu, and a click on
+the row does nothing.
 
 Where a record action shows is its own: `->showOn('table', 'view', 'edit')`, any of them (`edit` is the form of an
 existing record). Without it, a table's rows and the view page.

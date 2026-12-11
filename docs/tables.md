@@ -44,13 +44,16 @@ public function table(): Table
 | `columns(array $columns)` | adds columns, in display order; call it again to add more |
 | `filters(array $filters)` | adds filters, in display order |
 | `defaultSort(string $column, string $direction = 'asc')` | the order when the client asks for none; see [Sorting](#sorting) |
-| `perPage(int $perPage)` | the page size when the client asks for none: 1 to 100, default `10` |
+| `perPage(int $perPage)` | the page size when the client asks for none: 1 to 100; without it, `kabinet.tables.per_page` (`10`) |
 | `perPageOptions(array $sizes)` | the page sizes the UI offers; must include `perPage` |
 | `refresh(int $seconds)` | the client reloads the page it shows every N seconds while it is on screen |
 | `paginated(false)` | every row on one page, no pager; at most 1000 rows ([Without pages](./sources#without-pages)) |
 | `searchable(false)` | no search box though columns are searchable, and no global search hits; selects that look its records up still search |
-| `filtersDropdown(bool $dropdown = true)` | the filters behind a Filters button next to the search, as Nova shows them; without it, as `kabinet.filters_dropdown` says |
-| `actionsColumn(bool\|array $buttons = true)` | rows open by buttons, not a click: View, Edit and Delete as icons, or those named (`['view', 'edit']`), as the user may; the row's actions in one menu; `menu: true` puts View, Edit and Delete in it too. `false`: a click opens the row. Without it, as `kabinet.actions_column` says |
+| `filtersDropdown(bool $dropdown = true)` | the filters behind a Filters button next to the search, as Nova shows them; without it, as `kabinet.tables.filters.menu` says |
+| `filterDisplay(?bool $label, ?bool $count, ?bool $chips)` | the Filters button's label and count badge, and the row of set filters; those not given as `kabinet.tables.filters` says |
+| `density(string $density)` | `normal` or `compact` rows; without it, as `kabinet.tables.density` says |
+| `sticky(bool $header = true, bool $column = false)` | the header row, and the first column, stay in view while the table scrolls |
+| `actionsColumn(bool\|array $buttons = true)` | rows open by buttons, not a click: View, Edit and Delete as icons, or those named (`['view', 'edit']`), as the user may; the row's actions in one menu; `menu: true` puts View, Edit and Delete in it too. `false`: a click opens the row. Without it, as `kabinet.tables.actions` says |
 
 `perPageOptions` takes distinct sizes from 1 to 100, and must contain the table's `perPage`; otherwise the
 panel fails at boot. The options only shape the UI: the client may still ask for any `per_page` up to 100.
