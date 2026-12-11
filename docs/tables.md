@@ -72,6 +72,7 @@ dot (`category.name`, see [Relation columns](#relation-columns)). These methods 
 | `visible(Closure $visible)` | who sees the column; see [Who sees what](#who-sees-what) |
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed columns](./resources#computed-columns) |
+| `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
 | `component(string $name, array $props = [])` | renders the cell with your own frontend component; see [Your own component](./resources#your-own-component) |
 
 ::: tip

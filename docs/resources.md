@@ -425,6 +425,36 @@ isn't a relation.
 
 For two tables side by side, where picking a row in one filters the other, see [Pages](./pages).
 
+## Record pages
+
+A record may have pages besides its view and edit pages, built of the same blocks as the view page:
+`/resources/clients/5/finance`.
+
+```php
+use Kabinet\RecordPage;
+
+public function recordPages(): array
+{
+    return [
+        RecordPage::make('finance', 'Finance', [
+            Block::infolist(self::NAME),
+            Block::relation('payments', PaymentResource::NAME),
+        ])->authorize(fn (User $user, Client $client) => $user->can('finance', $client)),
+    ];
+}
+```
+
+Nothing links to a record page by itself: an action opens it, so you decide who sees the way there and where.
+
+```php
+Action::make('finance')->label('Finance')->showOn('view')
+    ->handle(fn (Client $client) => Effect::open(ClientResource::NAME, $client, page: 'finance'));
+```
+
+Its address can still be typed, so the page checks for itself: who may view the record may open it, and
+`authorize()` narrows that further (a 403 otherwise). A name is lowercase letters, digits, `_` and `-`, and not
+`index`, `create`, `view` or `edit`. Other modules add tabs to its named tab blocks as on any page.
+
 ## Extending from another module
 
 In a modular app, one module owns a resource and others add to it: a sales module adds a field to the managers

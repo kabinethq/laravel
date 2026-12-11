@@ -51,6 +51,7 @@ except where a section below says otherwise:
 | `visible(Closure $visible)` | an extra check on who sees it, on top of the field and column it shows |
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed entries](#computed-entries) |
+| `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
 | `component(string $name, array $props = [])` | renders the entry with your own frontend component; see [Your own component](./resources#your-own-component) |
 
 ::: tip

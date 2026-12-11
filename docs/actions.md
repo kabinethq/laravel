@@ -188,6 +188,7 @@ Action::record('replicate', function ($user, Product $product, array $values) {
 | --- | --- |
 | `Effect::message('Done.')` | shows the message |
 | `Effect::open('products', $record)` | opens that record |
+| `Effect::open('clients', $record, page: 'finance')` | opens that record's page `finance`; see [Record pages](./resources#record-pages) |
 | `Effect::download('label.txt', $contents)` | the browser saves the file |
 | `Effect::modal('Stock', 'KeyValue', ['items' => …])` | shows a frontend component in a dialog |
 | `Effect::url('/previews/7', newTab: true)` | goes to an `http(s)` or same-site address, here in a new tab |
