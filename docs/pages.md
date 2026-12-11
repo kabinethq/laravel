@@ -86,6 +86,34 @@ Block::grid([
 the app's start, not a request.
 :::
 
+## Page actions
+
+A page may have actions of its own, next to its heading: something to do that touches no records, such as
+mailing the team or rebuilding a cache. Return them from `actions()`, made with `Action::page`. The handler
+takes the user and the form's values, runs in a transaction, and may return an [effect](./actions#effects).
+
+```php
+use Kabinet\Action;
+use Kabinet\Effect;
+use Kabinet\Form\TextInput;
+
+public function actions(): array
+{
+    return [
+        Action::page('announce', function (User $user, array $values) {
+            Mail::to($user->team->members)->send(new PriceNotice($values['note']));
+
+            return Effect::message('Sent.');
+        })->label('Announce prices')->icon('megaphone')
+            ->field(TextInput::make('note')->required()),
+    ];
+}
+```
+
+Whoever may open the page may run its actions; `->authorize(fn (User $user) => …)` narrows that. A page action
+is never queued: for long work, dispatch a job from the handler. Its form has no related records to pick, so a
+`RelationshipSelect` there fails the boot; use a `Select` with options.
+
 ## Grid columns
 
 | Code | Result |

@@ -29,6 +29,9 @@ return [
     // theme it opens in (a frontend theme plugin's name, `null`: the panel's default), and whether users may pick another.
     'theme' => ['default' => 'system', 'switcher' => false, 'name' => null, 'picker' => false],
 
+    // The header's name (`null`: the app's name) and logo's URL (`null`: the name as text).
+    'brand' => ['name' => null, 'logo' => null],
+
     // How buttons show: `icon`, `label` or `both` (`null`: both); an action may say its own (`->button('icon')`).
     'buttons' => null,
 

@@ -103,6 +103,17 @@ final class RecordsTest extends TestCase
         $this->assertSame('draft', Post::find($this->posts['Delta'])->status);
     }
 
+    public function test_a_together_action_runs_once_on_the_records_the_user_may_change(): void
+    {
+        $ids = [$this->posts['Alpha'], $this->posts['Beta'], $this->posts['Delta'], $this->posts['Epsilon']];
+        DB::enableQueryLog();
+        $result = $this->postJson('/kabinet/resources/posts/actions/review', ['ids' => $ids])->assertOk();
+        $result->assertJsonPath('total', 4)->assertJsonPath('succeeded', 2)->assertJsonPath('failed', 2)
+            ->assertJsonPath('failures', [['id' => $this->posts['Delta'], 'reason' => 'not_found'], ['id' => $this->posts['Epsilon'], 'reason' => 'forbidden']]);
+        $this->assertSame(1, collect(DB::getQueryLog())->filter(fn (array $query) => str_starts_with($query['query'], 'update'))->count());
+        $this->assertSame(['reviewed', 'reviewed', 'draft'], [Post::find($this->posts['Alpha'])->status, Post::find($this->posts['Beta'])->status, Post::find($this->posts['Delta'])->status]);
+    }
+
     public function test_a_queued_action_dispatches_a_batch_and_only_its_owner_sees_the_run(): void
     {
         Bus::fake();

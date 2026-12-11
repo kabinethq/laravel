@@ -57,6 +57,7 @@ final class Routes
             self::handler('get', '/bootstrap', 'bootstrap');
             self::handler('get', '/search', 'search');
             self::handler('get', '/pages/{page}/schema', 'page');
+            self::handler('post', '/pages/{page}/actions/{action}', 'pageAction');
             self::handler('get', '/metrics/{metric}', 'metric');
             self::handler('get', '/resources/{resource}/schema', 'schema');
             self::handler('get', '/resources/{resource}/records', 'index');

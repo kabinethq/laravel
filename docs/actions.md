@@ -38,6 +38,16 @@ Action::bulk('deactivate', function ($user, Product $product) {
 The answer counts the outcome: `{ total, succeeded, failed, failures }`. A user can also run a bulk action
 on every record the list matches, across all pages.
 
+To run once on all the selected records, such as one export of the selection, add `together()`. The handler
+gets the records as a list. Each is still found and authorized as for a bulk action; one that isn't is left
+out and counted as failed. The handler runs in one transaction, so if it fails, every record fails. A
+together action can't be queued: for a list too long for one request, use a queued standalone action.
+
+```php
+Action::bulk('export', fn ($user, array $documents, array $values) => ExportJob::dispatch($documents, $values))
+    ->together(),
+```
+
 For work on the list as a whole, use `Action::standalone`. Its handler gets a query of the records the user
 may see, narrowed by the list's filters:
 

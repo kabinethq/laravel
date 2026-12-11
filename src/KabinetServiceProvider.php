@@ -61,6 +61,8 @@ final class KabinetServiceProvider extends ServiceProvider
         Backend::filtersDropdown((bool) $this->app['config']->get('kabinet.filters_dropdown', false));
         Backend::actionsColumn($this->app['config']->get('kabinet.actions_column', false), (bool) $this->app['config']->get('kabinet.actions_menu', false));
         Backend::timezone($this->app['config']->get('kabinet.timezone'));
+        $brand = $this->app['config']->get('kabinet.brand', []);
+        Backend::brand($brand['name'] ?? null, $brand['logo'] ?? null);
         Backend::translateWith(new LaravelTranslator);
     }
 

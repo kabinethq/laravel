@@ -51,6 +51,7 @@ final class PostResource extends Resource
         return [
             Action::bulk('publish', fn (User $user, Post $post) => $post->update(['status' => 'published'])),
             Action::bulk('archive', fn (User $user, Post $post) => $post->update(['status' => 'archived']))->queued(),
+            Action::bulk('review', fn (User $user, array $posts) => Post::whereKey(array_map(fn (Post $post) => $post->id, $posts))->update(['status' => 'reviewed']))->together(),
         ];
     }
 

@@ -209,6 +209,15 @@ the frontend has, and their choice stays on their device. Without `picker`, `nam
 return ['theme' => ['default' => 'system', 'name' => 'slate', 'picker' => true]];
 ```
 
+### Brand
+
+The header shows the app's name (`app.name`). Set `kabinet.brand` for another name, or a logo in its place:
+
+```php
+// config/kabinet.php
+return ['brand' => ['name' => 'DtKt', 'logo' => '/img/logo.svg']];
+```
+
 ### Buttons
 
 Buttons show an icon and their label. Set `kabinet.buttons` to `label` for text only, or `icon` for icons alone
