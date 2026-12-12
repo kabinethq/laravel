@@ -453,7 +453,8 @@ public function recordPages(): array
 }
 ```
 
-Nothing links to a record page by itself: an action opens it, so you decide who sees the way there and where.
+Nothing links to a record page by itself: an action opens it, a table's rows ([`opens`](./tables#where-a-row-opens)) or
+a value's [`link`](./tables#links-to-records), so you decide who sees the way there and where.
 
 ```php
 Action::make('finance')->label('Finance')->showOn('view')

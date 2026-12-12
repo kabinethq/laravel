@@ -277,7 +277,7 @@ A table block may give its own title or none: `Block::relation('logins', LoginRe
 ```
 
 With the actions column each row shows only the buttons the user may use, its actions in one menu, and a click on
-the row does nothing.
+the row does nothing: the record's key is the link that opens it ([Where a row opens](./tables#where-a-row-opens)).
 
 Where a record action shows is its own: `->showOn('table', 'view', 'edit')`, any of them (`edit` is the form of an
 existing record). Without it, a table's rows and the view page.

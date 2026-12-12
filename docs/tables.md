@@ -55,11 +55,25 @@ public function table(): Table
 | `density(string $density)` | `normal` or `compact` rows; without it, as `kabinet.tables.density` says |
 | `sticky(bool $header = true, bool $column = false)` | the header row, and the first column, stay in view while the table scrolls |
 | `actionsColumn(bool\|array $buttons = true)` | rows open by buttons, not a click: View, Edit and Delete as icons, or those named (`['view', 'edit']`), as the user may; the row's actions in one menu; `menu: true` puts View, Edit and Delete in it too. `false`: a click opens the row. Without it, as `kabinet.tables.actions` says |
+| `opens(string $page)` | where a click on a row goes: `view` (the default; without an infolist, the form), `edit`, or the name of a record page; see [Where a row opens](#where-a-row-opens) |
 
 `perPageOptions` takes distinct sizes from 1 to 100, and must contain the table's `perPage`; otherwise the
 panel fails at boot. The options only shape the UI: the client may still ask for any `per_page` up to 100.
 
 `refresh` takes at least 2 seconds; a smaller value throws when the table is built.
+
+### Where a row opens
+
+A click on a row opens its view page, or its form when the resource has no infolist. `opens` picks another place:
+
+```php
+Table::make()->opens('edit')     // the form; who may not edit the record gets its view page
+Table::make()->opens('finance')  // the record page `finance` (`recordPages`); who may not open it gets a 403
+```
+
+With an actions column the row itself isn't clickable, so the record's key is the link: the `#` column, or your own
+column of the model's key. It goes to the same place. Like any link, Ctrl, Cmd or a middle click opens it in a new
+tab. The View and Edit buttons stay as they are. A page the resource doesn't have fails the panel's boot.
 
 ## Columns
 
@@ -79,6 +93,7 @@ dot (`category.name`, see [Relation columns](#relation-columns)). These methods 
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed columns](./resources#computed-columns) |
 | `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
+| `link(?string $resource, ?Closure $record, ?string $opens)` | the value as a link to another resource's record; see [Links to records](#links-to-records) |
 | `component(string $name, array $props = [])` | renders the cell with your own frontend component; see [Your own component](./resources#your-own-component) |
 
 ::: tip
@@ -87,6 +102,26 @@ Without `label()` a column is labelled from its key: `unit_price` becomes "Unit 
 
 `filter('status')` and `edit('status')` name a filter of the table and a field of the form. A name that
 doesn't exist fails the panel's boot.
+
+### Links to records
+
+`link` opens the record a value belongs to, in its own resource:
+
+```php
+TextColumn::make('client.email')->link(ClientResource::class),                    // the related record
+TextColumn::make('warehouse_code')->to(WarehouseResource::class, 'name')->link(), // the one `to` names
+TextColumn::make('buyer')->computed(fn (Order $order) => $order->client?->email)  // any other column: say which record
+    ->link(ClientResource::class, fn (Order $order) => $order->client),
+TextColumn::make('client.email')->link(ClientResource::class, opens: 'edit'),     // or a record page's name
+```
+
+It opens as that resource opens its own records: the view page, else the form, as a page, drawer or modal. With
+`opens` it goes to the form (`edit`) or a record page instead. The value is plain text when there is no record or the
+user may not see it: the resource's policy answers `viewAny` and `view`, and a record page its `authorize`. Who may
+not `update` the record gets the view page instead of the form.
+
+A related record comes with the list's own eager load, so links add no queries. What a `record` closure reads is
+yours to load, in the table's `query`.
 
 ### TextColumn
 
