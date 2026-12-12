@@ -54,8 +54,8 @@ public function table(): Table
 | `filterDisplay(?bool $label, ?bool $count, ?bool $chips)` | the Filters button's label and count badge, and the row of set filters; those not given as `kabinet.tables.filters` says |
 | `density(string $density)` | `normal` or `compact` rows; without it, as `kabinet.tables.density` says |
 | `sticky(bool $header = true, bool $column = false)` | the header row, and the first column, stay in view while the table scrolls |
-| `actionsColumn(bool\|array $buttons = true)` | rows open by buttons, not a click: View, Edit and Delete as icons, or those named (`['view', 'edit']`), as the user may; the row's actions in one menu; `menu: true` puts View, Edit and Delete in it too. `false`: a click opens the row. Without it, as `kabinet.tables.actions` says |
-| `opens(string $page)` | where a click on a row goes: `view` (the default; without an infolist, the form), `edit`, or the name of a record page; see [Where a row opens](#where-a-row-opens) |
+| `actionsColumn(bool\|array $buttons = true)` | rows open by buttons, not a click: View, Edit and Delete as icons, or those named (`['view', 'edit']`), as the user may; the row's actions in one menu; `menu: true` puts View, Edit and Delete in it too. `false`: a click anywhere on the row opens it. Without it, as `kabinet.tables.actions` says: all three |
+| `opens(string $page)` | where a row's key links: `view` (the default; without an infolist, the form), `edit`, or the name of a record page; see [Where a row opens](#where-a-row-opens) |
 
 `perPageOptions` takes distinct sizes from 1 to 100, and must contain the table's `perPage`; otherwise the
 panel fails at boot. The options only shape the UI: the client may still ask for any `per_page` up to 100.
@@ -64,16 +64,18 @@ panel fails at boot. The options only shape the UI: the client may still ask for
 
 ### Where a row opens
 
-A click on a row opens its view page, or its form when the resource has no infolist. `opens` picks another place:
+A row opens by its buttons, and by its key, which is a link: the `#` column, or your own column of the model's key.
+The key goes to the view page, or to the form when the resource has no infolist. `opens` picks another place:
 
 ```php
 Table::make()->opens('edit')     // the form; who may not edit the record gets its view page
 Table::make()->opens('finance')  // the record page `finance` (`recordPages`); who may not open it gets a 403
 ```
 
-With an actions column the row itself isn't clickable, so the record's key is the link: the `#` column, or your own
-column of the model's key. It goes to the same place. Like any link, Ctrl, Cmd or a middle click opens it in a new
-tab. The View and Edit buttons stay as they are. A page the resource doesn't have fails the panel's boot.
+Like any link, Ctrl, Cmd or a middle click opens it in a new tab. The View and Edit buttons stay as they are. A page
+the resource doesn't have fails the panel's boot.
+
+With `actionsColumn(false)` there are no such buttons: a click anywhere on the row opens it, at the same place.
 
 ## Columns
 

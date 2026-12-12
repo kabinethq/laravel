@@ -270,14 +270,13 @@ A table block may give its own title or none: `Block::relation('logins', LoginRe
         'chips' => null,    // on: the row of set filters under the toolbar; ->filterDisplay(chips: false)
     ],
     'actions' => [
-        'column' => false,  // rows open by View / Edit / Delete icons, not a click, or a list such as ['view', 'edit']; ->actionsColumn()
+        'column' => true,   // rows open by View / Edit / Delete icons, or a list such as ['view', 'edit']; false: by a click on the row; ->actionsColumn()
         'menu' => false,    // View, Edit and Delete in the row's menu, above its actions; ->actionsColumn(menu: true)
     ],
 ],
 ```
 
-With the actions column each row shows only the buttons the user may use, its actions in one menu, and a click on
-the row does nothing: the record's key is the link that opens it ([Where a row opens](./tables#where-a-row-opens)).
+Each row shows only the buttons the user may use, its actions in one menu, and a click on the row does nothing: the record's key is the link that opens it ([Where a row opens](./tables#where-a-row-opens)).
 
 Where a record action shows is its own: `->showOn('table', 'view', 'edit')`, any of them (`edit` is the form of an
 existing record). Without it, a table's rows and the view page.

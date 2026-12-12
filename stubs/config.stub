@@ -58,7 +58,7 @@ return [
         // that button shows (neither: its icon alone); `chips`: the active filters under the toolbar.
         'filters' => ['menu' => null, 'label' => null, 'count' => null, 'chips' => null],
         // `column`: rows open by View / Edit / Delete buttons instead of a click (`true`, or a list such as
-        // `['view', 'edit']`); `menu`: those buttons in the row's menu, above its actions.
-        'actions' => ['column' => false, 'menu' => false],
+        // `['view', 'edit']`; `false`: a click on the row); `menu`: those buttons in the row's menu, above its actions.
+        'actions' => ['column' => true, 'menu' => false],
     ],
 ];
