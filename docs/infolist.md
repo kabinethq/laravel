@@ -53,7 +53,7 @@ except where a section below says otherwise:
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed entries](#computed-entries) |
 | `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
-| `link(?string $resource, ?Closure $record, ?string $opens)` | the value as a link to another resource's record; see [Links to records](./tables#links-to-records) |
+| `link(string\|false\|null $resource, ?Closure $record, ?string $opens)` | which record the value links to, or `false` for none; a related record's text links to it by itself; see [Links to records](./tables#links-to-records) |
 | `component(string $name, array $props = [])` | renders the entry with your own frontend component; see [Your own component](./resources#your-own-component) |
 
 ::: tip
@@ -62,7 +62,8 @@ Without `label()` an entry is labelled from its key: `category.name` becomes "Ca
 
 ### TextEntry
 
-Text. It has no methods of its own.
+Text. It has no methods of its own. A related record's (`client.email`) links to that record, as a
+[column's](./tables#links-to-records) does.
 
 ```php
 TextEntry::make('description')->label('Description'),

@@ -93,7 +93,7 @@ dot (`category.name`, see [Relation columns](#relation-columns)). These methods 
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed columns](./resources#computed-columns) |
 | `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
-| `link(?string $resource, ?Closure $record, ?string $opens)` | the value as a link to another resource's record; see [Links to records](#links-to-records) |
+| `link(string\|false\|null $resource, ?Closure $record, ?string $opens)` | which record the value links to, or `false` for none; a related record's text links to it by itself; see [Links to records](#links-to-records) |
 | `component(string $name, array $props = [])` | renders the cell with your own frontend component; see [Your own component](./resources#your-own-component) |
 
 ::: tip
@@ -105,20 +105,23 @@ doesn't exist fails the panel's boot.
 
 ### Links to records
 
-`link` opens the record a value belongs to, in its own resource:
+A `TextColumn` of a related record (`client.email`, or `warehouse_code` with `to()`) links to that record by itself,
+when a resource of its model is registered and the user may see the record there: the resource's policy answers
+`viewAny` and `view`. Otherwise it is plain text. It opens as that resource opens its own records: the view page,
+else the form, as a page, drawer or modal. `link` changes that:
 
 ```php
-TextColumn::make('client.email')->link(ClientResource::class),                    // the related record
-TextColumn::make('warehouse_code')->to(WarehouseResource::class, 'name')->link(), // the one `to` names
-TextColumn::make('buyer')->computed(fn (Order $order) => $order->client?->email)  // any other column: say which record
+TextColumn::make('client.email'),                                                 // links by itself
+TextColumn::make('client.email')->link(false),                                    // plain text
+TextColumn::make('client.email')->link(ClientResource::class, opens: 'edit'),     // the form, or a record page's name
+BadgeColumn::make('client.status')->link(ClientResource::class),                  // any other column type
+TextColumn::make('buyer')->computed(fn (Order $order) => $order->client?->email)  // no relation: say which record
     ->link(ClientResource::class, fn (Order $order) => $order->client),
-TextColumn::make('client.email')->link(ClientResource::class, opens: 'edit'),     // or a record page's name
 ```
 
-It opens as that resource opens its own records: the view page, else the form, as a page, drawer or modal. With
-`opens` it goes to the form (`edit`) or a record page instead. The value is plain text when there is no record or the
-user may not see it: the resource's policy answers `viewAny` and `view`, and a record page its `authorize`. Who may
-not `update` the record gets the view page instead of the form.
+With several resources over one model the link goes to the first one registered; name another with `link`. A column
+with a `url` keeps its own address. Who may not `update` the record gets its view page instead of the form, and a
+record page links only for those its `authorize` allows.
 
 A related record comes with the list's own eager load, so links add no queries. What a `record` closure reads is
 yours to load, in the table's `query`.
