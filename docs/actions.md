@@ -86,18 +86,16 @@ Action::record('discard', function ($user, Product $product) {
 
 ::: tip
 `bulkDeletes()` on the resource adds the built-in bulk delete; it returns who may use it, or `null` for none.
-Export and import (CSV / XLSX) come with the kabinet Pro package `kabinet/import-export`: add their actions after
-the built-in ones.
+Export (CSV / XLSX) comes with the `kabinet/export` package: add its action after the built-in ones.
 
 ```php
-use Kabinet\ImportExport\{Export, Import};
+use Kabinet\Export\Export;
 
 public function allActions(): array
 {
     return [
         ...parent::allActions(),
         Export::action($this)->authorize(fn (User $user) => $user->can('export', Product::class)),
-        Import::action($this, fn (User $user) => $user->isEditor()),
     ];
 }
 ```

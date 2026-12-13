@@ -222,7 +222,7 @@ The header shows the app's name (`app.name`). Set `kabinet.brand` for another na
 
 ```php
 // config/kabinet.php
-return ['brand' => ['name' => 'DtKt', 'logo' => '/img/logo.svg']];
+return ['brand' => ['name' => 'Acme', 'logo' => '/img/logo.svg']];
 ```
 
 ### Buttons
