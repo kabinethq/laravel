@@ -85,8 +85,11 @@ final class EloquentRelations implements Relations
             return [];
         }
 
+        // Not `??`: before `withAttributes()` the builder has no such property, and its `__get` throws.
+        $query = $related->getQuery();
+
         return [
-            ...($related->getQuery()->pendingAttributes ?? []),
+            ...(property_exists($query, 'pendingAttributes') ? $query->pendingAttributes : []),
             $related->getForeignKeyName() => $related->getParentKey(),
             ...($related instanceof MorphMany ? [$related->getMorphType() => $related->getMorphClass()] : []),
         ];

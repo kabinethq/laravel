@@ -161,10 +161,12 @@ final class RecordsTest extends TestCase
 
             public function resolveRouteBindingQuery($query, $value, $field = null)
             {
-                throw new QueryException('kabinet', 'select', [], new class('invalid input syntax for type uuid') extends PDOException
+                $failure = new class('invalid input syntax for type uuid') extends PDOException
                 {
                     protected $code = '22P02';
-                });
+                };
+                // Laravel 10 put the connection's name first.
+                throw new QueryException(...[...(version_compare(app()->version(), '10', '>=') ? ['kabinet'] : []), 'select', [], $failure]);
             }
         };
 

@@ -26,6 +26,7 @@ final class FilesTest extends TestCase
         Storage::fake(Run::DISK);
         PostResource::$attachmentDisk = null;
         PostResource::$attachmentDirectory = null;
+        PostResource::$attachmentHashed = false;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
     }
@@ -98,6 +99,19 @@ final class FilesTest extends TestCase
         Storage::disk(Run::DISK)->assertExists("posts/attachments/{$new}/notes.txt");
         Storage::disk(Run::DISK)->assertMissing("uploads/{$new}/notes.txt");
         Storage::disk(Run::DISK)->assertMissing($oldPath);
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk()->assertStreamedContent('hello');
+    }
+
+    public function test_a_field_keeps_its_files_under_a_generated_name(): void
+    {
+        PostResource::$attachmentDirectory = 'slides';
+        PostResource::$attachmentHashed = true;
+        $sent = UploadedFile::fake()->createWithContent('Знижка 50% #1.TXT', 'hello');
+        $upload = $this->post("/kabinet/resources/posts/records/{$this->alpha->id}/fields/attachment/uploads", ['file' => $sent])->assertCreated()->json('upload');
+
+        $this->save($this->alpha, $upload)->assertOk();
+
+        $this->assertMatchesRegularExpression("~^slides/{$upload}/[0-9a-f]{32}\.txt$~", $this->alpha->fresh()->attachment);
         $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk()->assertStreamedContent('hello');
     }
 

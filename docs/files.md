@@ -39,6 +39,7 @@ Schema::table('products', function (Blueprint $table) {
 | `maxSize(524288)` | the largest file, in bytes; `FileUpload::MAX_SIZE` (10 MB) by default |
 | `disk('s3')` | the disk its files are kept on; the panel's (`local`) by default. See [Storage](#a-field-s-own-disk) |
 | `directory('dealers/avatars')` | the folder new files go to on that disk. See [Storage](#a-field-s-own-folder) |
+| `hashedName()` | keeps new files under a generated name. See [File names](#file-names) |
 | `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size and its width over height, or with `width` and `height` its exact size. See [Images](#images) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the
@@ -124,7 +125,8 @@ A refused file is a `422` for `file`, with the first reason only:
 - it is larger than `maxSize()`;
 - for `ImageUpload`, its bytes are not an image or not of a type `accept()` names, or its size is not what `dimensions()` allows.
 
-The file keeps the name the client sent, cut to its last part, without quotes or control characters.
+The file keeps the name the client sent, cut to its last part, without quotes or control characters,
+unless the field has [`hashedName()`](#file-names).
 
 Uploads are throttled to 30 a minute per user. Each one stays on disk until a save takes it or it is pruned.
 
@@ -189,6 +191,18 @@ ImageUpload::make('avatar')->disk('storage')->directory('dealers/avatars'),
 A save keeps each file as `dealers/avatars/{upload id}/{name}`; the id keeps two files of one name apart.
 The column keeps the whole path, so files saved before, wherever they are (an older folder, paths from another
 admin), still open, and are deleted as usual when replaced.
+
+### File names
+
+A file keeps the name the client sent. For a file your site serves by its path that name can break the URL:
+`%`, `#` and `?` mean something there. `hashedName()` keeps the field's new files under a generated name instead,
+with the same extension in lower case:
+
+```php
+ImageUpload::make('slide')->disk('public')->directory('slides')->hashedName(),
+```
+
+The file becomes `slides/{upload id}/{32 hex digits}.jpg`, and the panel shows that name. Files saved before keep theirs.
 
 ### Pruning uploads
 

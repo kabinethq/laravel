@@ -82,7 +82,7 @@ final class CommandsTest extends TestCase
                 '0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => $integrity]],
                 '0.3.0' => ['dist' => ['tarball' => 'https://registry.npmjs.org/other.tgz', 'integrity' => 'sha512-AAAA']],
             ]],
-            'registry.npmjs.org/vue.tgz' => $tarball,
+            'registry.npmjs.org/vue.tgz' => Http::response($tarball),
         ]);
 
         $this->artisan('kabinet:install')->expectsOutputToContain('Downloaded the panel 0.2.7')->assertSuccessful();
@@ -105,7 +105,7 @@ final class CommandsTest extends TestCase
             'registry.npmjs.org/@kabinet/vue' => ['versions' => ['0.2.7' => ['dist' => [
                 'tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => 'sha512-'.base64_encode(hash('sha512', $tarball, true)),
             ]]]],
-            'registry.npmjs.org/vue.tgz' => $tarball,
+            'registry.npmjs.org/vue.tgz' => Http::response($tarball),
         ]);
 
         $this->artisan('kabinet:install --frontend')->expectsOutputToContain('Downloaded the panel 0.2.7')->assertSuccessful();
@@ -121,7 +121,7 @@ final class CommandsTest extends TestCase
         $this->keep(config_path('kabinet.php'), app_path('Providers/KabinetServiceProvider.php'), base_path('bootstrap/providers.php'), config_path('app.php'));
         Http::fake([
             'registry.npmjs.org/@kabinet/vue' => ['versions' => ['0.2.7' => ['dist' => ['tarball' => 'https://registry.npmjs.org/vue.tgz', 'integrity' => 'sha512-AAAA']]]],
-            'registry.npmjs.org/vue.tgz' => $this->tarball(['package/dist/kabinet.js' => 'evil']),
+            'registry.npmjs.org/vue.tgz' => Http::response($this->tarball(['package/dist/kabinet.js' => 'evil'])),
         ]);
 
         $this->artisan('kabinet:install')->expectsOutputToContain('loads from a CDN')->assertSuccessful();
@@ -141,11 +141,11 @@ final class CommandsTest extends TestCase
                     // Laravel is there already: nothing to require.
                     'kabinet' => ['composer' => 'laravel/framework']],
             ]],
-            'npm.example.test/tabs.tgz' => $tarball,
+            'npm.example.test/tabs.tgz' => Http::response($tarball),
             'registry.npmjs.org/@kabinet/tinymce' => ['versions' => ['0.1.0' => ['dist' => [
                 'tarball' => 'https://registry.npmjs.org/tinymce.tgz', 'integrity' => 'sha512-'.base64_encode(hash('sha512', $tarball, true)),
             ]]]],
-            'registry.npmjs.org/tinymce.tgz' => $tarball,
+            'registry.npmjs.org/tinymce.tgz' => Http::response($tarball),
         ]);
 
         $this->artisan('kabinet:plugin install @kabinet/tabs')
@@ -194,7 +194,7 @@ final class CommandsTest extends TestCase
             'registry.npmjs.org/@kabinet/tabs' => ['dist-tags' => ['latest' => '0.1.1'], 'versions' => ['0.1.1' => ['dist' => [
                 'tarball' => 'https://registry.npmjs.org/tabs.tgz', 'integrity' => 'sha512-AAAA',
             ]]]],
-            'registry.npmjs.org/tabs.tgz' => $this->tarball(['package/dist/plugin/plugin.json' => '{}']),
+            'registry.npmjs.org/tabs.tgz' => Http::response($this->tarball(['package/dist/plugin/plugin.json' => '{}'])),
         ]);
 
         $this->artisan('kabinet:plugin install @kabinet/tabs')->expectsOutputToContain('does not match')->assertFailed();

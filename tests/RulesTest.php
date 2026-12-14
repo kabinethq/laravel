@@ -19,7 +19,7 @@ final class RulesTest extends TestCase
             $form->accept(['slug' => 'a b'], $user);
             $this->fail('a space is no dash');
         } catch (ValidationError $error) {
-            $this->assertSame(['slug' => ['The Slug field must only contain letters, numbers, dashes, and underscores.']], $error->errors());
+            $this->assertSame(['slug' => [trans('validation.alpha_dash', ['attribute' => 'Slug'])]], $error->errors());
         }
     }
 }

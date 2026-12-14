@@ -25,12 +25,15 @@ final class PostResource extends Resource
     /** The attachment's directory for a test to choose; null: where uploads wait. */
     public static ?string $attachmentDirectory = null;
 
+    /** Whether the attachment is kept under a generated name, for a test to choose. */
+    public static bool $attachmentHashed = false;
+
     public function form(): Form
     {
         return Form::make([
             TextInput::make('title')->label('Title')->required()->maxLength(100),
             TextInput::make('status')->label('Status')->required(),
-            FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk)->directory(self::$attachmentDirectory),
+            self::attachment(),
         ]);
     }
 
@@ -58,5 +61,12 @@ final class PostResource extends Resource
     public function presets(): array
     {
         return ['user_id' => fn (User $user) => $user->id];
+    }
+
+    private static function attachment(): FileUpload
+    {
+        $field = FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk)->directory(self::$attachmentDirectory);
+
+        return self::$attachmentHashed ? $field->hashedName() : $field;
     }
 }
