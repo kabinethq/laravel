@@ -74,11 +74,22 @@ final class EloquentRelations implements Relations
         return $related;
     }
 
+    /**
+     * The relation's own keys by name, and what `withAttributes()` adds (Laravel 12+). Never the attributes of
+     * a `make()`: those hold the related model's defaults too, which would overwrite the values being saved.
+     */
     public function joining(object $parent, string $relation): array
     {
         $related = $parent->{$relation}();
+        if ($related instanceof BelongsToMany) {
+            return [];
+        }
 
-        return $related instanceof BelongsToMany ? [] : $related->make()->getAttributes();
+        return [
+            ...($related->getQuery()->pendingAttributes ?? []),
+            $related->getForeignKeyName() => $related->getParentKey(),
+            ...($related instanceof MorphMany ? [$related->getMorphType() => $related->getMorphClass()] : []),
+        ];
     }
 
     public function attach(object $parent, string $relation, array $records): void

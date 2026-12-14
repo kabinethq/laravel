@@ -2,13 +2,30 @@
 
 namespace Kabinet\Laravel\Tests;
 
+use Illuminate\Support\Facades\Gate;
+use Kabinet\Kabinet;
 use Kabinet\Laravel\Ports\EloquentRelations;
+use Kabinet\Laravel\Tests\Fixtures\DefaultedPost;
+use Kabinet\Laravel\Tests\Fixtures\DefaultedPostResource;
 use Kabinet\Laravel\Tests\Fixtures\Note;
 use Kabinet\Laravel\Tests\Fixtures\Post;
+use Kabinet\Laravel\Tests\Fixtures\PostPolicy;
 
 /** A morph-many relation in a relation manager: no other backend has one, so the shared suite can't cover it. */
 final class RelationsTest extends TestCase
 {
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+        $app->extend(Kabinet::class, fn (Kabinet $kabinet) => $kabinet->resource(DefaultedPostResource::class));
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Gate::policy(DefaultedPost::class, PostPolicy::class);
+    }
+
     public function test_a_morph_many_relation_is_has_many_without_a_foreign_key(): void
     {
         $this->assertSame(['model' => Note::class, 'links' => false, 'foreign_key' => null, 'keys' => ['noteable_type', 'noteable_id']], (new EloquentRelations)->many(Post::class, 'notes'));
@@ -33,5 +50,18 @@ final class RelationsTest extends TestCase
         $this->assertSame(['mine'], $relations->within(Note::query(), $post, 'notes')->pluck('body')->all());
         // The type and the key: a note with only the key could be another model's.
         $this->assertEquals(['noteable_type' => Post::class, 'noteable_id' => $post->id], $relations->joining($post, 'notes'));
+    }
+
+    public function test_a_create_through_a_parent_keeps_its_values_over_the_models_defaults(): void
+    {
+        $ann = $this->signIn();
+        $parent = Post::create(['title' => 'Parent', 'status' => 'draft', 'user_id' => $ann->id]);
+
+        $this->assertSame(['parent_id' => $parent->id], (new EloquentRelations)->joining($parent, 'followUps'));
+
+        $resource = $this->app->make(Kabinet::class)->get('defaulted_posts', $ann);
+        $record = $resource->create($ann, ['title' => 'Child', 'status' => 'published', 'options->a' => '1'], $parent, 'followUps')->fresh();
+
+        $this->assertSame([$parent->id, 'published', ['a' => '1']], [$record->parent_id, $record->status, $record->options]);
     }
 }

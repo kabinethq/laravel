@@ -4,6 +4,7 @@ namespace Kabinet\Laravel\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
@@ -25,6 +26,12 @@ final class Post extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class);
+    }
+
+    /** The posts that follow it up: a model with defaults of its own. */
+    public function followUps(): HasMany
+    {
+        return $this->hasMany(DefaultedPost::class, 'parent_id');
     }
 
     public function notes(): MorphMany
