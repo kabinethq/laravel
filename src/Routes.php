@@ -123,6 +123,7 @@ final class Routes
     /** A route to the `Api` handler `handler`: a controller action, not a closure, so `route:list` names it. */
     private static function handler(string $method, string $uri, string $handler): void
     {
-        Route::{$method}($uri, [ApiController::class, $handler]);
+        // A field's key may hold a `/`: one inside a JSON column, such as `images->image/jpeg`.
+        Route::{$method}($uri, [ApiController::class, $handler])->where('field', '.+');
     }
 }

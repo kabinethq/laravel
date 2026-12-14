@@ -127,6 +127,23 @@ Select::make('status_reason')->label('Reason')->required()->dependsOn(['status']
     ]),
 ```
 
+When the fields themselves depend on the record, such as an image per size its slider shows, add them with
+`forRecord()`:
+
+```php
+Form::make([TextInput::make('title')->required()])
+    ->forRecord(fn (Slide $slide) => array_map(
+        fn (string $size) => ImageUpload::make("images->{$size}")->label($size),
+        $slide->slider?->sizes ?? [],
+    )),
+```
+
+They go after the form's own fields, or in place of the one with the same key: a setting's `value` may be a
+`NumberInput` for one row and a `CodeEditor` for another. The record's page, its uploads, validation and saving all use
+them. A new record has only the form's own fields, so it is saved first; lists and bulk actions know only those
+too. The closure runs on every read and write of a record, its deletion included, so let it stand a missing relation.
+A `RelationshipSelect` or `MorphToSelect` can't be among them.
+
 When only the server can tell a field's state, because it needs the database, use `sync()`. The frontend
 asks again whenever a listed field changes; the rule may return `required`, `readonly` and `value`. Saving
 applies the same rule.

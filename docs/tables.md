@@ -193,6 +193,22 @@ Yes or no. It has no methods of its own.
 BooleanColumn::make('active')->label('Active')->width('5rem'),
 ```
 
+### ImageColumn
+
+The record's image, small. Its column keeps the file's path; the panel serves the file to whoever sees the column.
+
+```php
+ImageColumn::make('photo')->label('Photo')->width('8rem'),                          // the form's `ImageUpload` of this key
+ImageColumn::make('logo')->disk('s3'),                                              // a column the form doesn't have
+ImageColumn::make('cover')->disk('public')
+    ->computed(fn (Slide $slide) => $slide->images['47']['image/jpeg'] ?? null),    // a path from elsewhere
+```
+
+With a form's file field of the same key the column shows that field's file, from its disk. Any other column names its
+`disk()` (without one, the panel's), and `computed()` gives a path that isn't a column of its own; those need a key the
+form has no file field for, or the panel fails to boot. `display()` and `component()` throw. Each image is a request of
+its own, made as the row scrolls into view.
+
 ### Relation columns
 
 A dotted key shows an attribute of a belongs-to related record: `category.name` reads the model's

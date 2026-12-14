@@ -39,21 +39,24 @@ Schema::table('products', function (Blueprint $table) {
 | `maxSize(524288)` | the largest file, in bytes; `FileUpload::MAX_SIZE` (10 MB) by default |
 | `disk('s3')` | the disk its files are kept on; the panel's (`local`) by default. See [Storage](#a-field-s-own-disk) |
 | `directory('dealers/avatars')` | the folder new files go to on that disk. See [Storage](#a-field-s-own-folder) |
-| `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size and its width over height. See [Images](#images) |
+| `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size and its width over height, or with `width` and `height` its exact size. See [Images](#images) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the
 field can't upload to it or fetch its file (404). A user who sees it read-only can't upload to it (403).
 
 ::: warning `accept()` is required
 `FileUpload` takes nothing until you call `accept()`: without it every upload is refused. `ImageUpload` comes
-with `.png`, `.jpg`, `.jpeg`, `.gif` and `.webp` already accepted.
+with `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` and `.avif` already accepted.
 :::
 
 ### Images
 
-`ImageUpload` checks the file's first bytes, not just its name. It takes PNG, JPEG, GIF and WebP; any other
-file is refused with "The file must be an image.", whatever its extension says. It serves the image inline,
+`ImageUpload` checks the file's first bytes, not just its name. It takes PNG, JPEG, GIF, WebP and AVIF; any
+other file is refused with "The file must be an image.", whatever its extension says. It serves the image inline,
 with the type its bytes are.
+
+With your own `accept()` the bytes must also be of a type it names, so a field can take one type only:
+`ImageUpload::make('photo')->accept(['.jpg', '.jpeg'])` refuses a WebP renamed to `.jpg`.
 
 `dimensions()` limits the image's size, read from its header on upload:
 
@@ -64,6 +67,9 @@ ImageUpload::make('avatar')->dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)
 Each argument is optional. `ratio` is the width over the height (`1` for a square, `16 / 9`); a pixel off
 either way still fits, so 201 × 200 is square. A wider or taller image is refused with "The image must be at
 most 200 pixels wide." (or high), a wrong shape with "The image must have a width to height ratio of 1.".
+
+For one size only, name it: `dimensions(width: 1890, height: 800)`. Any other is refused with "The image must be
+1890 × 800 pixels.".
 
 ### Showing files on the view page
 
@@ -116,7 +122,7 @@ A refused file is a `422` for `file`, with the first reason only:
 - no file arrived;
 - its extension isn't in `accept()`;
 - it is larger than `maxSize()`;
-- for `ImageUpload`, its bytes are not an image, or its size is not what `dimensions()` allows.
+- for `ImageUpload`, its bytes are not an image or not of a type `accept()` names, or its size is not what `dimensions()` allows.
 
 The file keeps the name the client sent, cut to its last part, without quotes or control characters.
 
@@ -129,11 +135,12 @@ that rolls back keeps it.
 
 When a record is deleted for good, its files are deleted once the deletion commits. This holds however it is
 deleted: the delete button, a bulk delete, your own action handler. A record in the trash keeps its files.
+Only the files of the form's fields are known: one whose field the form no longer has stays on the disk.
 
 ## Downloading a record's file
 
 `GET {prefix}/resources/{resource}/records/{id}/files/{field}` serves the file to a user who can find the
-record (the policy's `scope()`) and see the field.
+record (the policy's `scope()`) and see the field, or the list's [`ImageColumn`](./tables#imagecolumn) with that key.
 
 - An image (`ImageUpload`) is served inline, as the type its bytes are.
 - Any other file is served as an attachment. Its type comes from the extension: `.txt` as `text/plain`, `.pdf`

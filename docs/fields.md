@@ -32,7 +32,9 @@ All field classes are in the `Kabinet\Form` namespace. The order of the list is 
 
 A field or column may edit one key of a JSON column: `TextInput::make('options->sip')`. The model casts the
 column (`'options' => 'array'`); Eloquent writes only that key and keeps the rest. Columns sort and search by it
-as by any column. Deeper keys chain: `options->phone->ext`.
+as by any column. Deeper keys chain: `options->phone->ext`. A key may hold a `/` (`images->47->image/jpeg`), not a dot.
+
+A file field works there too: the key holds the file's path, and a replaced or removed file is deleted as usual.
 
 A key in JSON may hold null, so an empty field stores null there. `NumberInput` shows a number stored as text
 (`"1"`) as the number, and saves it back as one.
@@ -460,17 +462,18 @@ Files are served as downloads. Only `.txt` and `.pdf` get their own content type
 
 ## ImageUpload
 
-A `FileUpload` for an image: PNG, JPEG, GIF or WebP. It accepts `.png`, `.jpg`, `.jpeg`, `.gif` and `.webp`
-out of the box, and also checks the file's first bytes, so a renamed file that isn't one of these images is
-refused. Images are served inline, with the type their bytes show.
+A `FileUpload` for an image: PNG, JPEG, GIF, WebP or AVIF. It accepts `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`
+and `.avif` out of the box, and also checks the file's first bytes, so a renamed file that isn't one of these images
+is refused. Images are served inline, with the type their bytes show.
 
 ```php
 ImageUpload::make('photo')->label('Photo')->maxSize(1024 * 1024),
 ```
 
 It has the same `accept()`, `maxSize()`, `disk()` and `directory()` as `FileUpload`, with the same 10 MB default.
-Calling `accept()` replaces the extension list, but the byte check still allows only the four image types.
-`dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` limits its size and shape. See [Files](./files).
+Calling `accept()` replaces the extension list, and the bytes must then be of a type it names: `accept(['.jpg'])`
+refuses a WebP renamed to `.jpg`. `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` limits its size and shape,
+`dimensions(width: 1890, height: 800)` asks for exactly one size. See [Files](./files).
 
 ## FileInput
 
