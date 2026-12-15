@@ -3,7 +3,11 @@
 namespace Kabinet\Laravel\Tests;
 
 use Illuminate\Support\Facades\Gate;
+use Kabinet\Form\Form;
+use Kabinet\Form\TextInput;
 use Kabinet\Kabinet;
+use Kabinet\Resource;
+use Kabinet\Table\Table;
 use Kabinet\Laravel\Ports\EloquentRelations;
 use Kabinet\Laravel\Tests\Fixtures\DefaultedPost;
 use Kabinet\Laravel\Tests\Fixtures\DefaultedPostResource;
@@ -63,5 +67,32 @@ final class RelationsTest extends TestCase
         $record = $resource->create($ann, ['title' => 'Child', 'status' => 'published', 'options->a' => '1'], $parent, 'followUps')->fresh();
 
         $this->assertSame([$parent->id, 'published', ['a' => '1']], [$record->parent_id, $record->status, $record->options]);
+    }
+
+    public function test_a_form_rule_sees_whose_new_record_it_is(): void
+    {
+        $ann = $this->signIn();
+        $post = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $ann->id]);
+        $resource = new class extends Resource
+        {
+            public const MODEL = Note::class;
+
+            public const NAME = 'notes';
+
+            public function form(): Form
+            {
+                return Form::make([TextInput::make('body')])->rule(
+                    static fn (array $values) => ($values['noteable_type'] ?? null) === null ? ['body' => 'A note of its own.'] : []);
+            }
+
+            public function table(): Table
+            {
+                return Table::make();
+            }
+        };
+
+        $note = $resource->create($ann, ['body' => 'Hi'], $post, 'notes');
+
+        $this->assertEquals([Post::class, $post->id], [$note->noteable_type, $note->noteable_id]);
     }
 }

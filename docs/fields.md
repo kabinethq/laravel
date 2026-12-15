@@ -560,6 +560,15 @@ A field's `rule()` sees only its own value. `rule()` on the form sees them all: 
 will hold after the save (the record's, with the checked input on top; on create, the input and the defaults)
 and the record (`null` on create). It returns messages by field key, one or a list each; none means valid.
 
+A record made under another (**+ New** in a relation list) also has that relation's keys in `values`: a
+morph-many's type and id (`entity_type`, `entity_id`), a has-many's foreign key. So a rule can tell whose it is:
+
+```php
+->rule(fn (array $values, ?Slide $slide) => blank($values['url'] ?? null) && ($values['entity_type'] ?? $slide?->entity_type) === null
+    ? ['url' => 'A slide of its own needs a :attribute.']
+    : [])
+```
+
 ```php
 public function form(): Form
 {
