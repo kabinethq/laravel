@@ -40,7 +40,7 @@ Schema::table('products', function (Blueprint $table) {
 | `disk('s3')` | the disk its files are kept on; the panel's (`local`) by default. See [Storage](#a-field-s-own-disk) |
 | `directory('dealers/avatars')` | the folder new files go to on that disk. See [Storage](#a-field-s-own-folder) |
 | `hashedName()` | keeps new files under a generated name. See [File names](#file-names) |
-| `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size and its width over height, or with `width` and `height` its exact size. See [Images](#images) |
+| `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size (`minWidth`, `minHeight`: its smallest) and its width over height, or with `width` and `height` its exact size. See [Images](#images) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the
 field can't upload to it or fetch its file (404). A user who sees it read-only can't upload to it (403).
@@ -68,6 +68,14 @@ ImageUpload::make('avatar')->dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)
 Each argument is optional. `ratio` is the width over the height (`1` for a square, `16 / 9`); a pixel off
 either way still fits, so 201 × 200 is square. A wider or taller image is refused with "The image must be at
 most 200 pixels wide." (or high), a wrong shape with "The image must have a width to height ratio of 1.".
+
+`minWidth` and `minHeight` set the smallest size, such as a share image's 600 × 315 at least:
+
+```php
+ImageUpload::make('og_image')->dimensions(minWidth: 600, minHeight: 315, maxWidth: 1200, maxHeight: 630),
+```
+
+A smaller image is refused with "The image must be at least 600 pixels wide." (or high).
 
 For one size only, name it: `dimensions(width: 1890, height: 800)`. Any other is refused with "The image must be
 1890 × 800 pixels.".
