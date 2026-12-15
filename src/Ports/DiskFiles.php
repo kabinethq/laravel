@@ -101,6 +101,11 @@ final class DiskFiles implements Files
         return $this->disk()->files($directory);
     }
 
+    public function directories(string $directory): array
+    {
+        return $this->disk()->directories($directory);
+    }
+
     public function delete(array $paths): void
     {
         $this->disk()->delete($paths);

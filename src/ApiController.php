@@ -28,7 +28,8 @@ final class ApiController
     /** The body as the middleware left it: TrimStrings and ConvertEmptyStringsToNull have cleaned it, passwords aside. */
     private static function request(Request $request): PanelRequest
     {
-        $multipart = str_starts_with((string) $request->header('content-type'), 'multipart/form-data');
+        // A request with files is multipart even without the header saying so (Laravel's test client sends none).
+        $multipart = $request->allFiles() !== [] || str_starts_with((string) $request->header('content-type'), 'multipart/form-data');
 
         return new PanelRequest(
             user: $request->user(),

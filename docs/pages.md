@@ -114,6 +114,39 @@ Whoever may open the page may run its actions; `->authorize(fn (User $user) => â
 is never queued: for long work, dispatch a job from the handler. Its form has no related records to pick, so a
 `RelationshipSelect` there fails the boot; use a `Select` with options.
 
+## A component of your own
+
+When blocks are not enough (a file library, a report with its own controls), a page shows a frontend component of
+yours with `Block::component('acme/Report', $props)`, registered in the frontend under that name like a custom
+field's. It gets `$props`, and talks to the page's own endpoints:
+
+```php
+use Kabinet\Http\Request;
+use Kabinet\Http\Response;
+
+public function layout(): array
+{
+    return [Block::component('acme/Report', ['page' => self::NAME])];
+}
+
+public function endpoints(): array
+{
+    return [
+        'GET totals' => fn (Request $request) => Response::json(['sum' => Order::where('team_id', $request->user->team_id)->sum('total')]),
+        'POST recount' => function (Request $request) {
+            Recount::dispatch($request->user);
+
+            return Response::empty();
+        },
+    ];
+}
+```
+
+`GET /kabinet/pages/report/endpoints/totals` and `POST â€¦/endpoints/recount` call them, with the panel's session and
+CSRF, only for a user who may open the page (`allows`); any other is 403. A key names its method: a `GET` reaches
+only a `GET` endpoint, and must change nothing. The frontend calls them with `api.request('GET', '/pages/report/endpoints/totals')`.
+They are the backend's own, so a plugin page works on every framework the panel runs on.
+
 ## Grid columns
 
 | Code | Result |
