@@ -27,6 +27,7 @@ final class FilesTest extends TestCase
         PostResource::$attachmentDisk = null;
         PostResource::$attachmentDirectory = null;
         PostResource::$attachmentHashed = false;
+        PostResource::$pictures = false;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
     }
@@ -163,5 +164,33 @@ final class FilesTest extends TestCase
     private function save(Post $post, string $upload): TestResponse
     {
         return $this->patchJson("/kabinet/resources/posts/records/{$post->id}", ['values' => ['attachment' => ['upload' => $upload]]]);
+    }
+
+    public function test_a_picture_put_into_a_rich_editor_is_kept_at_once_and_its_url_returned(): void
+    {
+        PostResource::$pictures = true;
+        Storage::fake('pictures');
+        $png = UploadedFile::fake()->createWithContent('My photo #1.PNG', "\x89PNG\r\n\x1A\n".str_repeat("\0", 32));
+
+        $url = $this->post("/kabinet/resources/posts/records/{$this->alpha->id}/fields/excerpt/attachments", ['file' => $png])->assertCreated()->json('url');
+        $path = substr($url, strlen(Storage::disk('pictures')->url('')));
+        $this->assertMatchesRegularExpression('#^articles/[0-9a-f]{32}\.png$#', $path);
+        Storage::disk('pictures')->assertExists($path);
+
+        $this->post('/kabinet/resources/posts/fields/excerpt/attachments', ['file' => $png])->assertCreated();
+        $this->post('/kabinet/resources/posts/fields/excerpt/attachments', ['file' => UploadedFile::fake()->createWithContent('a.png', 'not a picture')])->assertUnprocessable();
+        $this->post('/kabinet/resources/posts/fields/excerpt/attachments', ['file' => UploadedFile::fake()->createWithContent('big.png', "\x89PNG\r\n\x1A\n".str_repeat("\0", 2048))])->assertUnprocessable();
+        $this->post('/kabinet/resources/posts/fields/title/attachments', ['file' => $png])->assertNotFound();
+    }
+
+    public function test_a_rich_editor_that_takes_pictures_says_so_and_keeps_img(): void
+    {
+        PostResource::$pictures = true;
+
+        $field = collect($this->getJson('/kabinet/resources/posts/schema')->json('form'))->firstWhere('key', 'excerpt');
+
+        $this->assertSame(['accept' => ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif'], 'max_size' => 1024], $field['props']['attachments']);
+        $this->assertContains('img', $field['props']['markup']['elements']);
+        $this->assertContains('src', $field['props']['markup']['attributes']);
     }
 }

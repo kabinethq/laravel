@@ -5,6 +5,7 @@ namespace Kabinet\Laravel\Tests\Fixtures;
 use Kabinet\Action;
 use Kabinet\Form\FileUpload;
 use Kabinet\Form\Form;
+use Kabinet\Form\RichEditor;
 use Kabinet\Form\TextInput;
 use Kabinet\Resource;
 use Kabinet\Table\SelectFilter;
@@ -28,12 +29,16 @@ final class PostResource extends Resource
     /** Whether the attachment is kept under a generated name, for a test to choose. */
     public static bool $attachmentHashed = false;
 
+    /** A rich editor that takes pictures (`RichEditor::attachments`), on the `pictures` disk. */
+    public static bool $pictures = false;
+
     public function form(): Form
     {
         return Form::make([
             TextInput::make('title')->label('Title')->required()->maxLength(100),
             TextInput::make('status')->label('Status')->required(),
             self::attachment(),
+            ...self::$pictures ? [RichEditor::make('excerpt')->label('Excerpt')->attachments('pictures', 'articles', maxSize: 1024)] : [],
         ]);
     }
 

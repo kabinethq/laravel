@@ -106,6 +106,11 @@ final class DiskFiles implements Files
         $this->disk()->delete($paths);
     }
 
+    public function url(string $path): string
+    {
+        return $this->disk()->url($path);
+    }
+
     public function writeStream(string $path, mixed $stream): void
     {
         $this->disk()->writeStream($path, $stream);

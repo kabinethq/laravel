@@ -74,6 +74,8 @@ final class Routes
             Route::middleware(ThrottleRequests::class.':30,1')->group(function () {
                 self::handler('post', '/resources/{resource}/fields/{field}/uploads', 'uploadNew');
                 self::handler('post', '/resources/{resource}/records/{id}/fields/{field}/uploads', 'upload');
+                self::handler('post', '/resources/{resource}/fields/{field}/attachments', 'attachmentNew');
+                self::handler('post', '/resources/{resource}/records/{id}/fields/{field}/attachments', 'attachment');
             });
             self::handler('get', '/resources/{resource}/records/{id}/files/{field}', 'recordFile');
             self::handler('get', '/resources/{resource}/records/{id}/relations/{relation}/options', 'relationOptions');

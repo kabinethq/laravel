@@ -142,6 +142,25 @@ The schema tells the editor what the server keeps: `props.markup` (the elements 
 or `props.raw`. An `HtmlEntry` with the field's key cleans and describes its HTML as the field does, so the view page
 shows what the form keeps; without such a field it takes the panel's default.
 
+### Pictures
+
+`attachments()` lets the editor take pictures: pasted, dropped or picked, each is uploaded at once to a disk and the
+text holds its URL. The disk must serve its files (Laravel: a disk with a `url`, such as `public`).
+
+```php
+RichEditor::make('text')
+    ->component('kabinet/TinyMce', ['license_key' => 'gpl'])
+    ->attachments('public', 'articles', maxSize: 5 * 1024 * 1024),
+```
+
+- A picture is checked as an [ImageUpload](./files)'s: PNG, JPEG, GIF, WebP or AVIF by its bytes, 10 MB by default.
+- It is kept as `<directory>/<generated name>.<ext>`, so its URL is safe as it is.
+- The markup keeps `img` with `src`, `alt`, `width` and `height`, whatever else the field allows.
+- A picture taken out of the text, or put into a form that is never saved, stays on the disk.
+- Who may create may put pictures into a new record's text; who may update, into a record's.
+
+The TinyMCE editor (`@kabinet/tinymce` 0.1.3) shows the picture button then; the built-in editor doesn't take pictures yet.
+
 `raw()` turns the sanitizer off: the HTML is stored and sent exactly as given. Use it only for content written by
 people you trust. The panel's own display still drops what can run, but anything else that reads the column (your
 site, an export, an email) gets the HTML as stored.
@@ -175,6 +194,7 @@ NumberInput::make('quantity')->label('Quantity')->required()->min(0),
 | Method | What it does |
 | --- | --- |
 | `min(int\|float $min)` | The value must be at least `$min`. Also requires a number. |
+| `max(int\|float $max)` | The value must be at most `$max`. Also requires a number. |
 
 There is no `max()`.
 
@@ -509,6 +529,7 @@ The built-in rules:
 | `minLength($min)` | a string of at least `$min` characters | The :attribute field must be at least `$min` characters. |
 | `maxLength($max)` | a string of at most `$max` characters | The :attribute field must not be greater than `$max` characters. |
 | `min($min)` | a number of at least `$min` | The :attribute field must be at least `$min`. |
+| `max($max)` | a number of at most `$max` | The :attribute field must not be greater than `$max`. |
 | `options(…)` | one of the options | The selected :attribute is invalid. |
 | `minItems($min)`, `maxItems($max)` | the number of rows | The :attribute field must have at least / not more than … items. |
 | `accept(…)`, `maxSize(…)` | the file's extension and size | see [Files](./files) |

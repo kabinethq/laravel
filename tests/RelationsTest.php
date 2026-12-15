@@ -3,6 +3,7 @@
 namespace Kabinet\Laravel\Tests;
 
 use Illuminate\Support\Facades\Gate;
+use Kabinet\Form\FileUpload;
 use Kabinet\Form\Form;
 use Kabinet\Form\TextInput;
 use Kabinet\Kabinet;
@@ -94,5 +95,17 @@ final class RelationsTest extends TestCase
         $note = $resource->create($ann, ['body' => 'Hi'], $post, 'notes');
 
         $this->assertEquals([Post::class, $post->id], [$note->noteable_type, $note->noteable_id]);
+    }
+
+    public function test_a_file_in_a_to_one_related_record_is_read_from_it(): void
+    {
+        $post = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => 1]);
+        $post->summary()->create(['body' => 'covers/a.txt']);
+        $field = FileUpload::make('summary.body')->accept(['.txt']);
+
+        $this->assertSame('covers/a.txt', $field->pathOf($post->fresh()));
+        $this->assertNull($field->pathOf(Post::create(['title' => 'Beta', 'status' => 'draft', 'user_id' => 1])), 'no related record yet');
+        // The related record may outlive the post: its file stays with it.
+        $this->assertSame([], Form::make([$field])->files($post->fresh()));
     }
 }
