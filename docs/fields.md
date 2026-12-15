@@ -89,16 +89,18 @@ people should read differently, such as "SKU".
 
 ## TextInput
 
-Single-line text. The value must be a JSON string.
+Text: one line, or several with `multiline()`. The value must be a JSON string.
 
 ```php
 TextInput::make('sku')->label('SKU')->required()->maxLength(32)->unique(),
+TextInput::make('notes')->label('Notes')->multiline(),
 ```
 
 | Method | What it does |
 | --- | --- |
 | `minLength(int $min)` | At least `$min` characters, counted as multibyte characters. Also requires a string. |
 | `maxLength(int $max)` | At most `$max` characters, counted as multibyte characters. Also requires a string. |
+| `multiline(int $rows = 4)` | A textarea of `$rows` lines; the text keeps its line breaks. |
 
 ## MarkdownEditor
 
@@ -313,6 +315,23 @@ public function kabinetValues(): array
     return ['tag_ids' => $this->tags()->pluck('id')->map(fn ($id) => (string) $id)->all()];
 }
 ```
+
+## KeyValueInput
+
+Pairs of a key and its text, such as replacements. The value is a JSON object of strings, such as
+`{"{name}": "Ann"}`, so store it in a JSON column with an `array` cast, or under a key inside one.
+
+```php
+KeyValueInput::make('options->replacements')->label('Replacements')->labels('Find', 'Replace with'),
+```
+
+| Method | What it does |
+| --- | --- |
+| `labels(string $key, string $value)` | The columns' headings, when not "Key" and "Value". |
+
+The server accepts only an object whose keys aren't blank and whose values are text or numbers; a number is stored
+as text and `null` as an empty string. A stored `null` shows as no pairs. A row with a blank key isn't sent, and of
+two rows with one key the last one wins.
 
 ## Password
 
@@ -723,6 +742,15 @@ Select::make('status')->label('Status')->options(OrderStatus::class)->default(Or
 ```
 
 Pass the value as the client sends it: an enum's `->value`, not the case.
+
+A closure takes the user and gives the default for them, such as what they entered last time or their email.
+It is read each time the form is built for that user; `null` is no default.
+
+```php
+TextInput::make('emails')->multiline()->default(fn (User $user) => $user->last_test_emails ?? $user->email),
+```
+
+This works for an action's fields too.
 
 The default is also what a create stores for a user who can't write the field, because `visible()` hides it
 from them or `readonly()` holds for them. Their input is ignored, so without a default the column would be left
