@@ -124,8 +124,14 @@ Both transports also carry `auth_endpoint` (`{prefix}/broadcasting/auth`), `chan
 (`notification.created`). The event's payload is the same item the list returns. Secrets never leave the
 server.
 
-On the frontend, register the client for your transport: `@kabinet/realtime-pusher` or
-`@kabinet/realtime-centrifugo`. Without one, the frontend polls.
+On the frontend, install the client for your transport. For the prebuilt panel it is a runtime plugin:
+
+```bash
+php artisan kabinet:plugin install @kabinet/realtime-pusher      # Reverb, Pusher
+php artisan kabinet:plugin install @kabinet/realtime-centrifugo  # Centrifugo
+```
+
+A frontend of your own registers it in `createKabinet({ realtime: [...] })`. Without one, the frontend polls.
 
 ::: warning Same host as the backend
 The browser connects to the host the backend publishes to: the Pusher connection's `options.host`, or
