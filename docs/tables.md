@@ -374,6 +374,19 @@ the moment each picked day begins in the user's time zone. Days on a date-time c
 the app's time zone's days. `timezone('Europe/Kyiv')` picks the days in that zone instead, over the panel's
 [`kabinet.timezone`](./#time-zone); it implies `time()`.
 
+### DateFilter
+
+One day, picked in a calendar. With `week()` the user picks a week: the calendar starts on Monday, tints the
+picked day's week, and the filter's value is that week's Monday.
+
+```php
+DateFilter::make('placed_on')->label('Day'),
+DateFilter::make('placed_on')->label('Week')->week(),
+```
+
+The request sends `filter[placed_on]=2026-12-03`. A day matches that day; with `week()` any day turns into its
+week's Monday, and the rows from that Monday up to the next one match.
+
 ### TextFilter
 
 A text field. By default the column must equal the text; `query()` matches it the app's own way, such as a

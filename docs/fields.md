@@ -333,6 +333,17 @@ The server accepts only an object whose keys aren't blank and whose values are t
 as text and `null` as an empty string. A stored `null` shows as no pairs. A row with a blank key isn't sent, and of
 two rows with one key the last one wins.
 
+## ColorInput
+
+A colour, picked with the browser's own picker. The value is `#rrggbb` in lower case, such as `#1a2b3c`.
+
+```php
+ColorInput::make('color')->label('Colour')->default('#3366cc'),
+```
+
+The server accepts only `#` and six hex digits; a stored upper-case colour shows in lower case. The picker can't
+show "no colour": an empty field shows black until one is picked.
+
 ## Password
 
 A new password. The server never sends the stored one: the field's value is always `null`, and the input starts
