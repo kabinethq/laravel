@@ -200,3 +200,20 @@ A user joins only their own channel.
   asks for a new one when it runs out. It is short because it can't be revoked at logout.
 
 The auth endpoint skips the CSRF check: it changes nothing.
+
+### Channels of your own
+
+A custom page can listen to a channel of yours over the panel's connection (`useChannel` in `@kabinet/vue`).
+Declare the channel as Laravel does, on the `kabinet` guard, and broadcast to it as a private channel:
+
+```php
+// routes/channels.php
+Broadcast::channel('orders.{id}', fn (User $user, string $id) => $user->can('view', Order::find($id)), ['guards' => ['kabinet']]);
+
+// anywhere
+broadcast(new OrderShipped($order)); // broadcastOn(): new PrivateChannel("orders.{$order->id}")
+```
+
+Both transports check the same rule. Reverb and Pusher use Laravel's channel auth as is. For Centrifugo, the
+auth endpoint answers `{ "channel": "orders.42" }` with a subscription token when the rule allows it, and a 403
+otherwise. Centrifugo verifies that token with the same `client.token.hmac_secret_key`.
