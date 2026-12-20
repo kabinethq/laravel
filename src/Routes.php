@@ -84,6 +84,7 @@ final class Routes
             self::handler('post', '/resources/{resource}/records/{id}/relations/{relation}/attach', 'attach');
             self::handler('post', '/resources/{resource}/records/{id}/relations/{relation}/detach', 'detach');
             self::handler('patch', '/resources/{resource}/records/{id}/relations/{relation}/links/{related}', 'updateLink');
+            self::handler('get', '/resources/{resource}/records/{id}/actions/{action}', 'recordActionForm');
             self::handler('post', '/resources/{resource}/records/{id}/actions/{action}', 'recordAction');
             self::handler('post', '/resources/{resource}/actions/{action}', 'resourceAction');
             Route::get('/runs/{run}', [RunController::class, 'show']);

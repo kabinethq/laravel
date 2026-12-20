@@ -2,9 +2,11 @@
 
 namespace Kabinet\Laravel\Tests\Fixtures;
 
+use Kabinet\Action;
 use Kabinet\Block;
 use Kabinet\Form\Form;
 use Kabinet\Form\NumberInput;
+use Kabinet\Form\Select;
 use Kabinet\Form\TextInput;
 use Kabinet\Form\Toggle;
 use Kabinet\Resource;
@@ -28,6 +30,13 @@ final class LinkedPostResource extends Resource
     public function table(): Table
     {
         return Table::make()->columns([TextColumn::make('title')]);
+    }
+
+    /** `retitle` offers titles of the post's own status only (`forRecord`). */
+    public function actions(): array
+    {
+        return [Action::record('retitle', fn (User $user, Post $post, array $values) => $post->update(['title' => $values['title']]))
+            ->forRecord(fn (Post $post) => [Select::make('title')->options(fn () => ["{$post->status} one" => 'One', "{$post->status} two" => 'Two'])->required()])];
     }
 
     public function pages(): array

@@ -133,6 +133,17 @@ Action::record('restock', function ($user, Product $product, array $values) {
 The values are validated before anything runs; a bad one is a `422` for that field. `helperText()` puts a hint
 under a field.
 
+Fields that depend on the record go in `forRecord()`, such as the letters of an order's own template. It takes the
+record and returns fields, which go after the action's own or replace the one with the same key; the client reads
+them for the record before it opens the form, and a run is checked against them:
+
+```php
+Action::record('send_invoice', fn ($user, Order $order, array $values) => /* … */)
+    ->forRecord(fn (Order $order) => [
+        Select::make('letter')->label('Letter')->options(fn () => $order->template->letters->pluck('name', 'id')->all()),
+    ]),
+```
+
 A rule that needs several fields goes on the action with `rule()`. It gets the values and, for a record action, the
 record (null otherwise); it returns errors keyed by field, and `:attribute` becomes the field's label:
 
