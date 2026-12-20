@@ -41,6 +41,7 @@ Schema::table('products', function (Blueprint $table) {
 | `directory('dealers/avatars')` | the folder new files go to on that disk. See [Storage](#a-field-s-own-folder) |
 | `hashedName()` | keeps new files under a generated name. See [File names](#file-names) |
 | `storeUrl()` | the column keeps the file's URL on its disk (`Storage::disk()->url($path)`), not its path, as older tables do. A stored URL, or a path from the site's root, under the disk's URL opens as that file; any other shows by name only, with no preview, and is never deleted |
+| `keepFiles()` | its files stay on the disk when a new one replaces them or the record is deleted for good: for a file other rows name too, such as a copied record's |
 | `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size (`minWidth`, `minHeight`: its smallest) and its width over height, or with `width` and `height` its exact size. See [Images](#images) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the

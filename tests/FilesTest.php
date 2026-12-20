@@ -28,6 +28,7 @@ final class FilesTest extends TestCase
         PostResource::$attachmentDirectory = null;
         PostResource::$attachmentHashed = false;
         PostResource::$attachmentUrl = false;
+        PostResource::$attachmentKept = false;
         PostResource::$pictures = false;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
@@ -83,6 +84,20 @@ final class FilesTest extends TestCase
 
         $this->alpha->fresh()->delete();
         Storage::disk('archive')->assertMissing($path);
+    }
+
+    public function test_a_field_may_leave_its_files_on_the_disk(): void
+    {
+        PostResource::$attachmentKept = true;
+        $this->save($this->alpha, $this->upload($this->alpha)->json('upload'))->assertOk();
+        $old = $this->alpha->fresh()->attachment;
+
+        $this->save($this->alpha, $this->upload($this->alpha)->json('upload'))->assertOk();
+        $new = $this->alpha->fresh()->attachment;
+        Storage::disk(Run::DISK)->assertExists($old);
+
+        $this->alpha->fresh()->delete();
+        Storage::disk(Run::DISK)->assertExists($new);
     }
 
     public function test_a_field_keeps_its_files_in_its_directory_and_old_paths_still_open(): void

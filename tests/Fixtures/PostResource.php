@@ -32,6 +32,9 @@ final class PostResource extends Resource
     /** Whether the column keeps the attachment's URL (`storeUrl`), for a test to choose. */
     public static bool $attachmentUrl = false;
 
+    /** Whether the attachment's files stay on the disk (`keepFiles`), for a test to choose. */
+    public static bool $attachmentKept = false;
+
     /** A rich editor that takes pictures (`RichEditor::attachments`), on the `pictures` disk. */
     public static bool $pictures = false;
 
@@ -76,6 +79,7 @@ final class PostResource extends Resource
         $field = FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk)->directory(self::$attachmentDirectory);
 
         $field = self::$attachmentUrl ? $field->storeUrl() : $field;
+        $field = self::$attachmentKept ? $field->keepFiles() : $field;
 
         return self::$attachmentHashed ? $field->hashedName() : $field;
     }
