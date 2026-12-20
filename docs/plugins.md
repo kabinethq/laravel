@@ -68,6 +68,18 @@ $kabinet->recordRoute('history', function (Request $request, string $resource, s
 policy's `scope`. Use both, so your route follows the same access rules as the panel's own. The panel's own
 record routes (`view`, `restore`, …) win over a plugin's of the same name.
 
+`Kabinet::resourceRoute()` does the same under a resource: `GET /kabinet/resources/{resource}/{name}`, or `POST`
+with `'POST'` as the third argument, such as a filter component's suggestions or saved queries. The handler gets the
+request and the resource name; check it with `$kabinet->get()` as above. The panel's own resource routes win.
+
+```php
+$kabinet->resourceRoute('queries', function (Request $request, string $resource) use ($kabinet) {
+    $kabinet->get($resource, $request->user);
+
+    return Response::json(['id' => SavedQuery::create(['query' => $request->input['query']])->id], 201);
+}, 'POST');
+```
+
 To tell the frontend that a resource has the plugin, add a key to its schema with `Kabinet::extendSchema()`:
 
 ```php

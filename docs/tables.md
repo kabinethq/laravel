@@ -398,6 +398,17 @@ TextFilter::make('phone')->label('Phone')
     ->query(fn (Builder $clients, string $phone) => $clients->whereHas('phones', fn (Builder $phones) => $phones->where('phone', Phone::e164($phone)))),
 ```
 
+Any filter can be edited by your own frontend component instead: `component('acme/Query', $props)` names a
+component a plugin registers. It gets the filter's props, `id`, `label`, `resource` and `modelValue` (the filter's
+text), and emits `update:modelValue` with new text; a bundle without it shows a text box. The value is one string in
+the URL, so a long query is JSON, or a short key your plugin stores through its own
+[resource route](./plugins#hooks):
+
+```php
+TextFilter::make('query')->label('Query')->component('acme/Query', ['fields' => ['status', 'total']])
+    ->query(fn (Builder $orders, string $query) => QueryBuilder::apply($orders, json_decode($query, true))),
+```
+
 ### TrashedFilter
 
 For a model with Eloquent's `SoftDeletes`. Without it, a list shows live records only.

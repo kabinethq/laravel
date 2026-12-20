@@ -95,6 +95,8 @@ final class Routes
             Route::post('/notifications/{id}/read', [NotificationController::class, 'read']);
             // Last: the records' own routes above win over a plugin's name.
             self::handler('get', '/resources/{resource}/records/{id}/{route}', 'recordRoute');
+            self::handler('get', '/resources/{resource}/{route}', 'resourceRoute');
+            self::handler('post', '/resources/{resource}/{route}', 'postResourceRoute');
         });
     }
 
