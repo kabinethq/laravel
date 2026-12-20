@@ -113,6 +113,15 @@ revoked, so a browser that signed out stops receiving within 10 minutes. See [No
   Use them only where trusted users write the content.
 - A relationship to a model without a registered resource isn't scoped: the panel can't know which of its rows the
   user may see. Narrow it with `scope()` on the field or filter.
+- A relation manager checks the page record's `update` to attach, detach or edit a link, and the related resource's
+  own policy for its records. There are no separate attach or detach abilities: say "no" in `update`, or leave the
+  relation off the page.
+- A record page's `authorize()` also guards the relations only it lists. A relation the view or edit page lists
+  too is guarded by the resource's policy alone.
+- A field that writes a related model through a dotted key (`profile.phone`) writes it under the parent's `update`;
+  the related model's policy isn't asked.
+- `Table::query()` and a relationship's `scope()` get the list's own query, already narrowed by `scope`. A top-level
+  `orWhere` there widens it: group your conditions (`$query->where(fn ($q) => $q->where(…)->orWhere(…))`).
 - Fixed `filters` on a page's table narrow the list for convenience. What a user may see is the `scope`.
 - A plugin's record route (`Kabinet::recordRoute`) gets the resource name and record key unchecked: it must call
   `Kabinet::get()` and `Resource::find()` itself.

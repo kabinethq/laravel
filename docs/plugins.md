@@ -86,7 +86,9 @@ $kabinet->resourceRoute('queries', function (Request $request, string $resource)
 }, 'POST');
 ```
 
-To tell the frontend that a resource has the plugin, add a key to its schema with `Kabinet::extendSchema()`:
+To tell the frontend that a resource has the plugin, add a key to its schema with `Kabinet::extendSchema()`. It
+arrives under the schema's `extensions` (`schema.extensions.history`), apart from the panel's own keys; two plugins
+adding one key is an error.
 
 ```php
 $kabinet->extendSchema(fn (Resource $resource, $user) => $resource::NAME === 'products' ? ['history' => true] : []);

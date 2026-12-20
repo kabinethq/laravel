@@ -16,7 +16,7 @@ final class RecordPagesTest extends TestCase
     protected function defineEnvironment($app): void
     {
         parent::defineEnvironment($app);
-        $app->extend(Kabinet::class, fn (Kabinet $kabinet) => $kabinet->resource(PagedPostResource::class));
+        $app->extend(Kabinet::class, fn (Kabinet $kabinet) => $kabinet->resource(PagedPostResource::class)->validate());
     }
 
     public function test_a_record_page_is_in_the_schema_and_read_by_its_name(): void
@@ -33,6 +33,18 @@ final class RecordPagesTest extends TestCase
         $this->getJson("/kabinet/resources/paged_posts/records/{$secret->id}/view?page=stats")->assertForbidden();
         $this->getJson("/kabinet/resources/paged_posts/records/{$secret->id}/view")->assertOk();
         $this->getJson("/kabinet/resources/paged_posts/records/{$post->id}/view?page=nope")->assertNotFound();
+    }
+
+    public function test_a_relation_only_a_record_page_lists_is_read_only_where_that_page_lets_the_user_in(): void
+    {
+        $user = $this->signIn();
+        $post = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $user->id]);
+        $secret = Post::create(['title' => 'Beta', 'status' => 'secret', 'user_id' => $user->id]);
+        $via = fn (Post $post) => http_build_query(['via' => ['resource' => 'paged_posts', 'record' => (string) $post->id, 'relation' => 'related']]);
+
+        $this->getJson('/kabinet/resources/posts/records?'.$via($post))->assertOk();
+        $this->getJson('/kabinet/resources/posts/records?'.$via($secret))->assertForbidden();
+        $this->postJson("/kabinet/resources/paged_posts/records/{$secret->id}/relations/related/attach", ['ids' => [(string) $post->id]])->assertForbidden();
     }
 
     public function test_an_open_effect_names_the_page(): void

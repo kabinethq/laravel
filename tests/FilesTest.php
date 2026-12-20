@@ -40,7 +40,8 @@ final class FilesTest extends TestCase
         $upload = $this->upload($this->alpha)->assertCreated()->assertJsonPath('name', 'notes.txt')->json('upload');
 
         $row = DB::table('kabinet_uploads')->where('id', $upload)->first();
-        $this->assertSame(['user_id' => (string) $this->ann->id, 'model' => Post::class, 'record_id' => (string) $this->alpha->id, 'field' => 'attachment'],
+        $this->assertStringStartsWith('attachment#', $row->field);
+        $this->assertSame(['user_id' => (string) $this->ann->id, 'model' => Post::class, 'record_id' => (string) $this->alpha->id, 'field' => $row->field],
             ['user_id' => $row->user_id, 'model' => $row->model, 'record_id' => $row->record_id, 'field' => $row->field]);
         Storage::disk(Run::DISK)->assertExists($row->path);
 
@@ -145,6 +146,27 @@ final class FilesTest extends TestCase
         Storage::disk(Run::DISK)->assertMissing("uploads/{$old}");
         $this->assertDatabaseHas('kabinet_uploads', ['id' => $new]);
         Storage::disk(Run::DISK)->assertExists("uploads/{$new}/notes.txt");
+    }
+
+    public function test_pruning_removes_downloads_older_than_a_day(): void
+    {
+        $disk = Storage::disk(Run::DISK);
+        $disk->put('downloads/1/old/a.csv', 'a');
+        $disk->put('downloads/1/new/b.csv', 'b');
+        touch($disk->path('downloads/1/old/a.csv'), now()->subDays(2)->getTimestamp());
+
+        $this->artisan('kabinet:prune-uploads')->assertSuccessful();
+
+        $disk->assertMissing('downloads/1/old/a.csv');
+        $disk->assertExists('downloads/1/new/b.csv');
+    }
+
+    public function test_an_upload_is_saved_only_into_a_field_with_the_settings_it_was_checked_against(): void
+    {
+        $upload = $this->upload($this->alpha)->json('upload');
+        PostResource::$attachmentFromMedia = true; // another setting: the field is no longer the one that checked it
+
+        $this->save($this->alpha, $upload)->assertUnprocessable();
     }
 
     public function test_pruning_removes_finished_runs_older_than_a_day_with_their_files(): void

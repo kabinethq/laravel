@@ -496,7 +496,7 @@ Action::make('finance')->label('Finance')->showOn('view')
 ```
 
 Its address can still be typed, so the page checks for itself: who may view the record may open it, and
-`authorize()` narrows that further (a 403 otherwise). A name is lowercase letters, digits, `_` and `-`, and not
+`authorize()` narrows that further (a 403 otherwise), for the page and the relations only it lists. A name is lowercase letters, digits, `_` and `-`, and not
 `index`, `create`, `view` or `edit`. Other modules add tabs to its named tab blocks as on any page.
 
 ## Extending from another module

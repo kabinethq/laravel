@@ -192,7 +192,7 @@ isn't cut: it answers 422, keyed `list`. Narrow it with filters, or page it.
 ## What a custom resource doesn't have
 
 - Record and bulk actions: a custom resource declaring one fails the boot. A standalone action gets the list query
-  (`ListQuery`, checked) instead of a query builder: `$this->list($user, $query)` reads its rows.
+  (`ListQuery`, checked and parsed as `list` gets it) instead of a query builder: `$this->list($user, $query)` reads its rows.
 - Metrics read through the model: a metric on a custom resource takes `->using(fn (ListQuery $query, object $user, ?int $range) => …)`
   and returns its data itself.
 - Soft deletes, restore and a `TrashedFilter`.

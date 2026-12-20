@@ -4,7 +4,8 @@
 
 An action is a command a user runs from the panel: restock a product, deactivate a few suppliers, reprice
 everything in a list. You write only what happens to one record. The panel finds the record through the
-policy, checks access, validates the action's form and runs your code in a database transaction. See
+policy, checks access, validates the action's form and runs your code in a database transaction (on the default
+connection: a model on another connection writes outside it, so a failure there isn't rolled back with it). See
 [concepts](/guide/concepts#actions) for the rules every backend follows.
 
 ## Record and bulk actions
@@ -36,7 +37,9 @@ Action::bulk('deactivate', function ($user, Product $product) {
 ```
 
 The answer counts the outcome: `{ total, succeeded, failed, failures }`. A user can also run a bulk action
-on every record the list matches, across all pages.
+on every record the list matches, across all pages. The panel reads every matching key into memory and, for a
+queued action, keeps one outcome per record: fine for tens of thousands of records. For more, write a standalone
+action that works through the list query itself.
 
 To run once on all the selected records, such as one export of the selection, add `together()`. The handler
 gets the records as a list. Each is still found and authorized as for a bulk action; one that isn't is left
@@ -121,7 +124,9 @@ Each record tells the client which of its record actions this user may run on it
 ## Action forms
 
 When an action needs input, add fields with `field()`. They are the same fields as in the resource form,
-with the same rules and the same per-user `visible()` and `readonly()`.
+with the same rules and the same per-user `visible()` and `readonly()`. Two take a target: a select of the
+model's own relationship (`relationship()`) needs the record, so only a record action has it (pick with `to()`
+elsewhere), and a `FileInput` goes with a standalone action only. The panel refuses others at boot.
 
 ```php
 Action::record('restock', function ($user, Product $product, array $values) {

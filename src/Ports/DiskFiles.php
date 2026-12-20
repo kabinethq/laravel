@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Kabinet\Backend;
+use Kabinet\Effect;
 use Kabinet\Http\UploadedFile;
 use Kabinet\Laravel\Run;
 use Kabinet\Ports\Files;
@@ -74,6 +75,9 @@ final class DiskFiles implements Files
             self::uploads()->deleteDirectory("uploads/{$id}");
         }
         DB::table(self::UPLOADS)->whereIn('id', $stale)->delete();
+        foreach ($this->disk()->allFiles(Effect::DOWNLOADS) as $path) {
+            $this->disk()->lastModified($path) < $before->getTimestamp() && $this->disk()->delete($path);
+        }
 
         return $stale->count();
     }

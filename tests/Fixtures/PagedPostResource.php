@@ -10,7 +10,7 @@ use Kabinet\Resource;
 use Kabinet\Table\Table;
 use Kabinet\Table\TextColumn;
 
-/** A post with a record page of its own, and its title as a link in the table and on the view page. */
+/** A post with a record page of its own (that alone lists its related posts), and its title as a link in the table and on the view page. */
 final class PagedPostResource extends Resource
 {
     public const MODEL = Post::class;
@@ -32,7 +32,7 @@ final class PagedPostResource extends Resource
 
     public function recordPages(): array
     {
-        return [RecordPage::make('stats', 'Stats', [Block::infolist(self::NAME)])
+        return [RecordPage::make('stats', 'Stats', [Block::infolist(self::NAME), Block::relation('related', PostResource::NAME)])
             ->authorize(fn (User $user, Post $post) => $post->status !== 'secret')];
     }
 }
