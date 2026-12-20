@@ -94,7 +94,8 @@ dot (`category.name`, see [Relation columns](#relation-columns)). These methods 
 | `visible(Closure $visible)` | who sees the column; see [Who sees what](#who-sees-what) |
 | `display(Closure $display)` | the server's text for the value; see [Display](./resources#display) |
 | `computed(Closure $value)` | a value worked out per record; see [Computed columns](./resources#computed-columns) |
-| `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
+| `url(Closure $url, bool $newTab = true)` | the value as a link: `fn (Model $record) => ?string`, an `http(s)`, `mailto:`, `tel:`, `viber:` or same-site (`/…`) address, `null` for none; in a new tab unless `newTab: false` |
+| `links(Closure $links)` | links after the value, each with its label: `fn (Model $record) => [['label' => 'Viber', 'url' => 'viber://chat?number=…'], …]`, addresses as `url` takes, `[]` for none; opened as `url`'s `newTab` says |
 | `link(string\|false\|null $resource, ?Closure $record, ?string $opens)` | which record the value links to, or `false` for none; a related record's text links to it by itself; see [Links to records](#links-to-records) |
 | `component(string $name, array $props = [])` | renders the cell with your own frontend component; see [Your own component](./resources#your-own-component) |
 

@@ -24,7 +24,7 @@ final class EloquentRelations implements Relations
 
         return match (true) {
             // Morph-to-many is a BelongsToMany too.
-            $related instanceof BelongsToMany => ['model' => $related->getRelated()::class, 'links' => true, 'foreign_key' => null],
+            $related instanceof BelongsToMany => ['model' => $related->getRelated()::class, 'links' => true, 'foreign_key' => null, 'pivot' => true],
             $related instanceof MorphMany => ['model' => $related->getRelated()::class, 'links' => false, 'foreign_key' => null, 'keys' => [$related->getMorphType(), $related->getForeignKeyName()]],
             $related instanceof HasMany => ['model' => $related->getRelated()::class, 'links' => false, 'foreign_key' => $related->getForeignKeyName()],
             default => null,
@@ -95,9 +95,37 @@ final class EloquentRelations implements Relations
         ];
     }
 
-    public function attach(object $parent, string $relation, array $records): void
+    public function attach(object $parent, string $relation, array $records, array $pivot = []): void
     {
-        $parent->{$relation}()->syncWithoutDetaching(array_map(fn (Model $record) => $record->getKey(), $records));
+        $related = $parent->{$relation}();
+        $keys = array_map(fn (Model $record) => $record->getAttribute($related->getRelatedKeyName()), $records);
+        // Only the new links get `pivot`: syncing it would overwrite the values of those already there.
+        $linked = $related->newPivotQuery()->whereIn($related->getRelatedPivotKeyName(), $keys)->pluck($related->getRelatedPivotKeyName())->all();
+        $new = array_values(array_diff($keys, $linked));
+        if ($new !== []) {
+            $related->attach($new, $pivot);
+        }
+    }
+
+    public function updatePivot(object $parent, string $relation, object $record, array $values): void
+    {
+        $related = $parent->{$relation}();
+        $related->updateExistingPivot($record->getAttribute($related->getRelatedKeyName()), $values);
+    }
+
+    /** Through the relation's own pivot model (`using`), so its casts apply. */
+    public function pivots(object $parent, string $relation, array $records, array $columns): array
+    {
+        $related = $parent->{$relation}();
+        $key = $related->getRelatedKeyName();
+        $linked = $related->withPivot($columns)
+            ->whereIn($related->getRelated()->qualifyColumn($key), array_map(fn (Model $record) => $record->getAttribute($key), $records))
+            ->get()->keyBy($key);
+
+        return array_map(
+            fn (Model $record) => $linked->get($record->getAttribute($key))?->getRelation($related->getPivotAccessor())->only($columns),
+            $records,
+        );
     }
 
     public function detach(object $parent, string $relation, array $records): void

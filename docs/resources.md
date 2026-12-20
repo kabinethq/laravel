@@ -437,6 +437,22 @@ panel reads the rest from the relation itself and checks both at boot.
 - **Many-to-many**: **Attach** links an existing record and **Detach** unlinks one; the record stays. Both need
   `update` on the page's record, and offer only records the user may see in the other resource.
 
+A many-to-many link may hold values of its own, in the pivot table's columns: give them as form fields in `pivot`.
+
+```php
+// Plan: public function complements(): BelongsToMany (table `shop4_plans_complements`)
+Block::relation('complements', PlanResource::NAME, pivot: [
+    Toggle::make('virtual'),
+    NumberInput::make('quantity')->min(1)->max(255)->required(),
+]),
+```
+
+**Attach** asks for them in a dialog, the table shows them after its columns, and each row's **Edit link** changes
+them. They are checked as an action's form is, and need `update` on the page's record, as Attach does. The relation
+needs no `withPivot`: the panel reads the columns the fields name. A pivot field writes one column of the link, so it
+picks no records and takes no files (`RelationshipSelect`, `FileUpload` throw at boot). Doctrine has no pivot
+columns on a many-to-many association, so `pivot` throws at boot there.
+
 The list is the other resource's own: its scope, its policies. `recordFilter` still works for a filter that
 isn't a relation.
 

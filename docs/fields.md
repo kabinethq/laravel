@@ -70,6 +70,7 @@ Every field has these methods.
 | `make(string $key)` | Creates the field for the column (or the action value) `$key`. |
 | `label(string $label)` | The text shown next to the field and used in its error messages. |
 | `helperText(string $text)` | A hint shown under the field, such as a file's format. Keep it out of the label. |
+| `hint(string $title, Closure $html)` | A "?" by the field that opens `title` with the HTML `fn () => string` gives, such as a template your managers edit. Worked out each time the form is sent; shown as a document of its own that runs no script. |
 | `fullWidth()` | Takes the form's whole width, not the column the other fields share: a rich text editor. |
 | `required()` | The value must be present and not blank. See [Validation](#validation). |
 | `rule(Closure\|Rule $rule)` | A check of your own, after the built-in ones. Checked on the server only. See [Your own rules](#your-own-rules). |
@@ -213,6 +214,33 @@ DatePicker::make('placed_on')->label('Placed on'),
 The value must be a real calendar date written exactly as `YYYY-MM-DD`: `2026-02-30` and `07.12.2026` are
 refused. In an [import](./actions), a cell may also be a spreadsheet date or text such as `07.12.2026`.
 
+### Limits
+
+The picker offers only the days a field takes, and a save refuses any other:
+
+```php
+DatePicker::make('call_back_on')
+    ->minDate('today')         // not in the past
+    ->maxDate('deadline')      // not after the task's deadline, another field of this form
+    ->disabledWeekdays([0]),   // never on a Sunday
+```
+
+| Method | What it does |
+| --- | --- |
+| `minDate(string $date)` | The first day it takes. |
+| `maxDate(string $date)` | The last day it takes. |
+| `disabledWeekdays(array $days)` | Days of the week it never takes: `0` is Sunday to `6` Saturday, as JavaScript's `getDay`. |
+
+`$date` is a day (`'2026-12-31'`), `'today'`, or the key of another field of the same form: its value is the
+limit, and while it is empty there is none. That field may be a `DatePicker` or a `DateTimePicker`; a field the
+form doesn't have fails at boot. "Today" and a moment's day are the user's, as the picker shows them: in the
+panel's [`kabinet.timezone`](./#time-zone), or the field's own `timezone()` on a `DateTimePicker`. Without one each
+user sees their own zone, which the server doesn't know, so it lets through any day that is today somewhere on
+Earth: set a zone for an exact check.
+
+The messages are `The :attribute field must be a date after or equal to :date.`, `…before or equal to :date.` and
+`The :attribute field must be on another day of the week.`, translated as every other.
+
 ## DateTimePicker
 
 A moment, such as when an order shipped. The frontend shows and takes it in the user's time zone; on the wire
@@ -227,6 +255,9 @@ The value must end in `Z`; any fraction of a second is accepted and dropped when
 
 `timezone('Europe/Kyiv')` shows and takes the moment in that zone for every user, such as a store's opening
 hours. It wins over the panel's [`kabinet.timezone`](./#time-zone); the value on the wire stays in UTC.
+
+`minDate`, `maxDate` and `disabledWeekdays` work as on a [`DatePicker`](#limits): they bound the moment's day in
+the field's zone, not its time.
 
 ## Toggle
 

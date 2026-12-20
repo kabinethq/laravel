@@ -43,6 +43,14 @@ return new class extends Migration
             $table->nullableMorphs('noteable');
         });
 
+        // A post's related posts: a many-to-many relation whose links hold values of their own.
+        Schema::create('post_links', function (Blueprint $table) {
+            $table->foreignId('post_id');
+            $table->foreignId('related_id');
+            $table->boolean('pinned')->default(false);
+            $table->unsignedTinyInteger('quantity')->default(1);
+        });
+
         Schema::create('meetings', function (Blueprint $table) {
             $table->id();
             $table->string('title');

@@ -4,6 +4,7 @@ namespace Kabinet\Laravel\Tests\Fixtures;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
@@ -32,6 +33,12 @@ final class Post extends Model
     public function followUps(): HasMany
     {
         return $this->hasMany(DefaultedPost::class, 'parent_id');
+    }
+
+    /** Posts it links to, each link with its own `pinned` and `quantity`. */
+    public function related(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'post_links', 'post_id', 'related_id');
     }
 
     public function notes(): MorphMany

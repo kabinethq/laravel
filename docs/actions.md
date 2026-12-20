@@ -200,6 +200,7 @@ Action::record('replicate', function ($user, Product $product, array $values) {
 | `Effect::open('clients', $record, page: 'finance')` | opens that record's page `finance`; see [Record pages](./resources#record-pages) |
 | `Effect::download('label.txt', $contents)` | the browser saves the file |
 | `Effect::modal('Stock', 'KeyValue', ['items' => …])` | shows a frontend component in a dialog |
+| `Effect::modal('Offer', 'Html', ['html' => $view->render()])` | shows a whole HTML document, such as an email, in a dialog; it runs no script and keeps its own styles |
 | `Effect::url('/previews/7', newTab: true)` | goes to an `http(s)` or same-site address, here in a new tab |
 | `Effect::event('prices.announced', [...])` | passes an event to your custom components |
 
