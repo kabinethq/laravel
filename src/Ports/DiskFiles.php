@@ -12,6 +12,7 @@ use Kabinet\Backend;
 use Kabinet\Http\UploadedFile;
 use Kabinet\Laravel\Run;
 use Kabinet\Ports\Files;
+use RuntimeException;
 
 /**
  * The panel's files on the `Run::DISK` disk (or another, `on`), and its uploads waiting for a save in the
@@ -39,7 +40,7 @@ final class DiskFiles implements Files
     public function upload(UploadedFile $file, string $name, object $user, object $record, string $field): string
     {
         $id = (string) Str::uuid();
-        $path = self::uploads()->putFileAs("uploads/{$id}", new File($file->path), $name);
+        $path = self::uploads()->putFileAs("uploads/{$id}", new File($file->path), $name) ?: self::failed("uploads/{$id}/{$name}");
         DB::table(self::UPLOADS)->insert([...self::owner($user, $record, $field), 'id' => $id, 'path' => $path, 'created_at' => now()]);
 
         return $id;
@@ -57,8 +58,8 @@ final class DiskFiles implements Files
         DB::table(self::UPLOADS)->where('id', $id)->delete();
         $path = $directory === null ? $upload : "{$directory}/{$id}/".basename($upload);
         if ($this->disk !== Run::DISK || $path !== $upload) {
-            $stream = self::uploads()->readStream($upload);
-            $this->disk()->writeStream($path, $stream);
+            $stream = self::uploads()->readStream($upload) ?? self::failed($upload);
+            $this->writeStream($path, $stream);
             is_resource($stream) && fclose($stream);
             Backend::records()->afterCommit(fn () => self::uploads()->deleteDirectory(dirname($upload)));
         }
@@ -93,7 +94,7 @@ final class DiskFiles implements Files
 
     public function put(string $path, string $contents): void
     {
-        $this->disk()->put($path, $contents);
+        $this->disk()->put($path, $contents) || self::failed($path);
     }
 
     public function files(string $directory): array
@@ -118,7 +119,16 @@ final class DiskFiles implements Files
 
     public function writeStream(string $path, mixed $stream): void
     {
-        $this->disk()->writeStream($path, $stream);
+        $this->disk()->writeStream($path, $stream) || self::failed($path);
+    }
+
+    /**
+     * A disk whose config has `throw => false` (Laravel's default) answers a failed write with false: going on would
+     * save a path to no file, and delete the upload it came from once the transaction commits.
+     */
+    private static function failed(string $path): never
+    {
+        throw new RuntimeException("kabinet: could not write the file `{$path}`.");
     }
 
     public function readStream(string $path): mixed

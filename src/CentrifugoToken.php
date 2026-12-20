@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Auth;
 use Kabinet\Laravel\Ports\BroadcastNotifications;
+use Kabinet\Kabinet;
 use Kabinet\Realtime;
 
 /**
@@ -19,6 +20,8 @@ final class CentrifugoToken
     public function __invoke(Request $request): JsonResponse
     {
         $user = Auth::guard('kabinet')->user() ?? abort(403);
+        // Signed in, but no longer let into the panel (`Kabinet::allow`): no token, as no API request.
+        app(Kabinet::class)->allows($user) || abort(403);
         $id = (string) $user->getAuthIdentifier();
         $secret = BroadcastNotifications::connection()['secret'];
         $channel = $request->input('channel');

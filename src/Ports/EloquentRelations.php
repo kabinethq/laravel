@@ -130,7 +130,8 @@ final class EloquentRelations implements Relations
 
     public function detach(object $parent, string $relation, array $records): void
     {
-        $parent->{$relation}()->detach(array_map(fn (Model $record) => $record->getKey(), $records));
+        $related = $parent->{$relation}();
+        $related->detach(array_map(fn (Model $record) => $record->getAttribute($related->getRelatedKeyName()), $records));
     }
 
     public function query(string $model, string $relation): object

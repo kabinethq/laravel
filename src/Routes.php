@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Kabinet\Backend;
 use Kabinet\Http\Response as PanelResponse;
+use Kabinet\Kabinet;
 use Kabinet\Laravel\Ports\BroadcastNotifications;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mime\MimeTypes;
@@ -111,11 +112,23 @@ final class Routes
 
             return;
         }
-        // Laravel's channel auth (`socket_id` + `channel_name`): a user joins only their own channel.
+        // Laravel's channel auth (`socket_id` + `channel_name`), checked against `channels()`.
         // No CSRF check: Laravel 11+ leaves it out itself, before 11 the app's `$except` had to.
         Broadcast::routes(['prefix' => Backend::prefix(), 'middleware' => ['web'], 'excluded_middleware' => [Csrf::middleware()]]);
+    }
+
+    /**
+     * The panel's channel rule: a user the panel allows joins only their own channel. Apart from `register`, which
+     * a route cache skips: the rule is a closure, kept only in memory, so it is registered on every boot.
+     */
+    public static function channels(): void
+    {
+        if (BroadcastNotifications::transport() === 'centrifugo') {
+            return;
+        }
         // The panel's guard, whatever the app's default one is.
-        Broadcast::channel('kabinet.users.{id}', fn (Authenticatable $user, string $id) => (string) $user->getAuthIdentifier() === $id, ['guards' => ['kabinet']]);
+        Broadcast::channel('kabinet.users.{id}', fn (Authenticatable $user, string $id) => (string) $user->getAuthIdentifier() === $id
+            && app(Kabinet::class)->allows($user), ['guards' => ['kabinet']]);
     }
 
     /** A file of `Run::DISK` as an attachment named as the file. */

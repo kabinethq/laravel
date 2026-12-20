@@ -4,6 +4,7 @@ namespace Kabinet\Laravel;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Storage;
 use Kabinet\Http\Api;
 use Kabinet\Http\Request as PanelRequest;
@@ -22,7 +23,13 @@ final class ApiController
     {
         $request = request();
 
-        return self::response((new Api(app(Kabinet::class)))->{$handler}(self::request($request), ...array_values($request->route()->parameters())));
+        return self::response((new Api(app(Kabinet::class)))->{$handler}(self::request($request), ...self::pathParameters($request->route())));
+    }
+
+    /** The path's parameters in order: a `kabinet.domain` such as `{tenant}.example.com` puts its own first. */
+    private static function pathParameters(Route $route): array
+    {
+        return array_values(array_diff_key($route->parameters(), array_flip($route->getCompiled()->getHostVariables())));
     }
 
     /** The body as the middleware left it: TrimStrings and ConvertEmptyStringsToNull have cleaned it, passwords aside. */

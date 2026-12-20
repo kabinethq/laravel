@@ -354,7 +354,8 @@ class ProductPolicy
 
 ::: warning
 A model without a policy `scope` method can't be listed: the panel refuses rather than show every row.
-`scope` must select exactly the records `view` allows.
+`scope` must select exactly the records `view` allows. Opening one record asks both, so a record `view` refuses
+is a 404 even inside the scope; lists ask `scope` alone.
 :::
 
 `READONLY` refuses `create` and `update` before the policy is asked: no create button, no edit form, no import.

@@ -36,6 +36,32 @@ final class RelationsTest extends TestCase
         $this->assertSame(['model' => Note::class, 'links' => false, 'foreign_key' => null, 'keys' => ['noteable_type', 'noteable_id']], (new EloquentRelations)->many(Post::class, 'notes'));
     }
 
+    public function test_detach_unlinks_by_the_relations_related_key(): void
+    {
+        $parent = new class extends \Illuminate\Database\Eloquent\Model
+        {
+            protected $table = 'posts';
+
+            protected $guarded = [];
+
+            public $timestamps = false;
+
+            /** Linked by the related post's author, not its id. */
+            public function byAuthor(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+            {
+                return $this->belongsToMany(Post::class, 'post_links', 'post_id', 'related_id', 'id', 'user_id');
+            }
+        };
+        $parent = $parent->newQuery()->create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => 1]);
+        $linked = Post::create(['title' => 'Beta', 'status' => 'draft', 'user_id' => 7]);
+        $relations = new EloquentRelations;
+        $relations->attach($parent, 'byAuthor', [$linked]);
+
+        $relations->detach($parent, 'byAuthor', [$linked]);
+
+        $this->assertSame(0, $parent->byAuthor()->count());
+    }
+
     public function test_only_relations_the_model_declares_count(): void
     {
         $relations = new EloquentRelations;

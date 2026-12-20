@@ -63,7 +63,7 @@ Past either limit the answer is a 429 with `Retry-After`.
 | Signed in, and allowed by `allow()` | every route but sign-in |
 | The policy's `viewAny` | every request to a resource, its page blocks and its menu entry |
 | The policy's `scope` | every list, lookup, total, option list and bulk command: records outside it are a 404 |
-| The record's ability (`view`, `update`, `delete`, …) | every request about one record, in bulk too |
+| The record's ability (`view`, `update`, `delete`, …) | every request about one record, in bulk too; a record `view` refuses is a 404 like one outside the scope |
 | Field visibility and read-only | what a user reads and writes, actions and sync included |
 | An action's `authorize()` | before it runs, and again in the queue worker |
 
@@ -102,7 +102,7 @@ at that moment get one 409.
 
 ## Realtime
 
-A user joins only their own notification channel. A Centrifugo connection token lives 10 minutes and can't be
+A user joins only their own notification channel, and only while `allow()` lets them into the panel. A Centrifugo connection token lives 10 minutes and can't be
 revoked, so a browser that signed out stops receiving within 10 minutes. See [Notifications](./notifications).
 
 ## Things to know

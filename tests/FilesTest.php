@@ -231,4 +231,13 @@ final class FilesTest extends TestCase
         $this->assertContains('img', $field['props']['markup']['elements']);
         $this->assertContains('src', $field['props']['markup']['attributes']);
     }
+
+    public function test_a_write_the_disk_refuses_fails_instead_of_saving_a_path_to_nothing(): void
+    {
+        // A root under a file: every write fails, and `throw => false` (Laravel's default) answers it with false.
+        config(['filesystems.disks.broken' => ['driver' => 'local', 'root' => __FILE__.'/broken', 'throw' => false]]);
+
+        $this->expectException(\RuntimeException::class);
+        (new \Kabinet\Laravel\Ports\DiskFiles('broken'))->put('a.txt', 'x');
+    }
 }

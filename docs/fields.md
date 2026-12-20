@@ -143,7 +143,8 @@ A field with none of them keeps the panel's default: BASIC, or what [`kabinet.ri
 
 The schema tells the editor what the server keeps: `props.markup` (the elements and attributes) when it isn't BASIC,
 or `props.raw`. An `HtmlEntry` with the field's key cleans and describes its HTML as the field does, so the view page
-shows what the form keeps; without such a field it takes the panel's default.
+shows what the form keeps; without such a field it takes the panel's default. It cleans a `computed()` value or a
+related title as well.
 
 ### Pictures
 

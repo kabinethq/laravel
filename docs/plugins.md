@@ -58,14 +58,20 @@ JSON out. The handler gets the core's request and the route's resource name and 
 use Kabinet\Http\{HttpError, Request, Response};
 
 $kabinet->recordRoute('history', function (Request $request, string $resource, string $id) use ($kabinet) {
-    $kabinet->get($resource, $request->user)->find($request->user, $id) ?? throw new HttpError(404);
+    // The route answers under every resource: this history is the products' only.
+    $resource === 'products' || throw new HttpError(404);
+    $products = $kabinet->get($resource, $request->user);
+    $product = $products->find($request->user, $id) ?? throw new HttpError(404);
+    $products->allows($request->user, 'view', $product) || throw new HttpError(404);
 
     return Response::json(['data' => DB::table('product_history')->where('record_key', $id)->latest('id')->get()]);
 });
 ```
 
-`$kabinet->get()` returns the resource only if the user may open it, and `find()` reads the record through the
-policy's `scope`. Use both, so your route follows the same access rules as the panel's own. The panel's own
+`$kabinet->get()` returns the resource only if the user may open it, `find()` reads the record through the
+policy's `scope`, and `allows()` asks its `view`. Use all three, so your route follows the same access rules as
+the panel's own. The route is registered for every resource, so a handler that reads data of one resource checks
+the name, or keys its data by the resource as well as the record. The panel's own
 record routes (`view`, `restore`, …) win over a plugin's of the same name.
 
 `Kabinet::resourceRoute()` does the same under a resource: `GET /kabinet/resources/{resource}/{name}`, or `POST`

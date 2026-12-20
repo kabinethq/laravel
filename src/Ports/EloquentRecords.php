@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Kabinet\Ports\Records;
+use RuntimeException;
 use Throwable;
 
 /** Records as Eloquent models. */
@@ -67,7 +68,7 @@ final class EloquentRecords implements Records
 
     public function save(object $record): void
     {
-        $record->save();
+        $record->save() || self::cancelled('save', $record);
     }
 
     public function refresh(object $record): void
@@ -83,12 +84,21 @@ final class EloquentRecords implements Records
     public function delete(object $record, bool $force): void
     {
         // A model without `SoftDeletes` has `forceDelete` too: a plain delete.
-        $force ? $record->forceDelete() : $record->delete();
+        ($force ? $record->forceDelete() : $record->delete()) === false && self::cancelled('delete', $record);
     }
 
     public function restore(object $record): void
     {
-        $record->restore();
+        $record->restore() || self::cancelled('restore', $record);
+    }
+
+    /**
+     * A model event (`saving`, `deleting`, …) returned false: Eloquent changes nothing and says so only by its
+     * answer. The panel would report a change that never happened, and finish what goes with it (files, events).
+     */
+    private static function cancelled(string $what, Model $record): never
+    {
+        throw new RuntimeException('kabinet: a model event cancelled the '.$what.' of '.$record::class.'.');
     }
 
     public function trashed(object $record): bool

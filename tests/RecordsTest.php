@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Kabinet\Laravel\Ports\EloquentQueries;
 use Kabinet\Laravel\Ports\EloquentRecords;
 use Kabinet\Laravel\Run;
@@ -88,11 +89,36 @@ final class RecordsTest extends TestCase
         $updated = $this->patchJson($alpha, ['values' => ['title' => 'Alpha 2'], 'version' => $version])->assertOk()->assertJsonPath('values.title', 'Alpha 2');
         $this->assertNotSame($version, $updated->json('version'));
 
-        $this->patchJson($alpha, ['values' => ['title' => 'Stale'], 'version' => $version])->assertStatus(409)->assertExactJson(['message' => Version::CONFLICT]);
+        $this->patchJson($alpha, ['values' => ['title' => 'Stale'], 'version' => $version])->assertStatus(409)->assertExactJson(['message' => Version::CONFLICT, 'code' => 'stale']);
         $this->assertSame('Alpha 2', Post::find($this->posts['Alpha'])->title);
         // Seen, but not Ann's to change.
         $this->patchJson('/kabinet/resources/posts/records/'.$this->posts['Epsilon'], ['values' => ['title' => 'Mine']])
             ->assertForbidden()->assertExactJson(['message' => 'Forbidden']);
+    }
+
+    public function test_a_record_in_the_scope_that_view_refuses_is_not_found(): void
+    {
+        Gate::before(fn (User $user, string $ability) => $ability === 'view' ? false : null);
+
+        $this->getJson('/kabinet/resources/posts/records/'.$this->posts['Alpha'])->assertNotFound();
+        $this->getJson('/kabinet/resources/posts/records?per_page=10')->assertOk()->assertJsonCount(4, 'data');
+    }
+
+    public function test_a_save_or_delete_a_model_event_cancels_fails(): void
+    {
+        $post = Post::find($this->posts['Alpha']);
+        Post::saving(fn () => false);
+        Post::deleting(fn () => false);
+
+        $records = new EloquentRecords;
+        foreach ([fn () => $records->save($post->forceFill(['title' => 'Alpha 2'])), fn () => $records->delete($post, force: false)] as $write) {
+            try {
+                $write();
+                $this->fail('A cancelled write passed as done.');
+            } catch (\RuntimeException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function test_a_bulk_action_runs_on_each_record_the_user_may_change(): void

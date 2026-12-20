@@ -99,6 +99,7 @@ final class KabinetServiceProvider extends ServiceProvider
         }
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(PruneUploads::class)->daily());
 
+        Routes::channels();
         if (! $this->app->routesAreCached()) {
             // `web`: cookies, the session and CSRF, as for any Laravel SPA on the same site. `CheckProtocol` before
             // it: a client of another protocol gets a 426 before a 401 or a 419 (not in the priority list, so it stays first).
@@ -141,7 +142,7 @@ final class KabinetServiceProvider extends ServiceProvider
         // Laravel's own 422: `message` the first error, "(and N more errors)".
         $handler->renderable(fn (ValidationError $invalid, Request $request) => $handler->render($request, ValidationException::withMessages($invalid->errors())));
         $handler->renderable(fn (HttpError $error) => response()->json(
-            ['message' => Backend::translator()->translate($error->getMessage() ?: Response::$statusTexts[$error->status])],
+            ['message' => Backend::translator()->translate($error->getMessage() ?: Response::$statusTexts[$error->status]), ...($error->reason === null ? [] : ['code' => $error->reason])],
             $error->status,
         ));
         $handler->renderable(fn (HttpExceptionInterface $e, Request $request) => ExpectsJson::isPanel($request) ? response()->json(

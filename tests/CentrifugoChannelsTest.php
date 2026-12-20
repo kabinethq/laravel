@@ -46,6 +46,13 @@ final class CentrifugoChannelsTest extends TestCase
         $this->postJson('/kabinet/broadcasting/auth')->assertForbidden();
     }
 
+    public function test_a_user_the_panel_no_longer_allows_gets_no_token(): void
+    {
+        $this->signIn($this->user(allowed: false));
+
+        $this->postJson('/kabinet/broadcasting/auth')->assertForbidden();
+    }
+
     private static function claims(string $token): array
     {
         return json_decode(base64_decode(strtr(explode('.', $token)[1], '-_', '+/')), true);
