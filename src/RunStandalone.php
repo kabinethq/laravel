@@ -5,7 +5,6 @@ namespace Kabinet\Laravel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Kabinet\Action;
 use Kabinet\Kabinet;
 use Kabinet\Table\ListQuery;
@@ -51,7 +50,6 @@ final class RunStandalone implements ShouldQueue
             $run->forceFill(['total' => $result->total, 'report' => $result->jsonSerialize()])->save();
         });
 
-        Storage::disk(Run::DISK)->deleteDirectory($run->uploads());
         RunAction::complete($run->id, $this->label);
     }
 

@@ -120,17 +120,17 @@ and its extension is one `accept()` names. Anything else is the same 422 as an u
 
 A file goes up on its own, before the save. The form then names it in the save.
 
-1. The client posts the file as multipart form data, in a field named `file`:
-   - a new record: `POST {prefix}/resources/{resource}/fields/{field}/uploads`
-   - an existing one: `POST {prefix}/resources/{resource}/records/{id}/fields/{field}/uploads`
+1. The client posts the file to `POST {prefix}/uploads` as multipart form data: the file in a field named `file`,
+   and what it is for in `resource`, `field` and, for an existing record, `record`.
 2. The panel checks the file and keeps it. It answers `201` with the upload's id and the file's name:
    `{ "upload": "<id>", "name": "photo.png" }`.
 3. The save names the upload: `{ "photo": { "upload": "<id>" } }`. `null` removes the file.
 
 The built-in form does all this. You only need it for your own client.
 
-An upload is bound to the user who made it, the record's model, the record (or "a new record") and the
-field. A save by anyone else, or into another record or field, gets a `422` "The upload is not valid.". A save
+An upload is bound to the user who made it and to its intent: the record (or "a new record"), the field and
+the field's settings (its `accept()`, size limit and so on). A save by anyone else, into another record or field, or
+into a field whose settings changed since, gets a `422` "The upload is not valid.". A save
 takes the upload once; a second save can't take it again. A save that fails leaves the upload untaken, so the
 form can retry.
 
@@ -186,7 +186,6 @@ app keeps on `local` too.
 | --- | --- |
 | `uploads/{id}/{name}` | an upload, and the record file a save made of it (without a `directory()`) |
 | `downloads/{user}/{id}/{name}` | a file from `Effect::download` |
-| `runs/{run}/uploads/…` | files a queued action's form sent, until the run is done |
 
 Uploads that wait for a save are rows in the `kabinet_uploads` table, which the package's migrations create.
 
@@ -250,17 +249,18 @@ You can also run `php artisan kabinet:prune-uploads` by hand.
 
 ## Files in action forms
 
-To let a user send a file with an action, add a `FileInput` to the action's form. The action's command then
-goes as multipart form data.
+To let a user send a file with an action, add a `FileInput` to the action's form. The file goes up first, as a
+record's does, to `POST {prefix}/uploads` with `resource` (or `page`), `action` and `field`; the panel checks
+who may run the action and the file's `accept()` and size there. The action's command then names it:
+`{ "values": { "file": { "upload": "<id>" } } }`. An upload made for another action or field isn't taken.
 
 ```php
 use Kabinet\Form\FileInput;
-use Kabinet\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 Action::standalone('import_prices', function ($user, Builder $products, array $values) {
-    /** @var UploadedFile $file */
-    $file = $values['file'];
-    $rows = array_map(str_getcsv(...), file($file->path, FILE_IGNORE_NEW_LINES));
+    $lines = explode("\n", trim(Storage::disk('local')->get($values['file'])));
+    $rows = array_map(str_getcsv(...), $lines);
 
     // …
 
@@ -268,17 +268,15 @@ Action::standalone('import_prices', function ($user, Builder $products, array $v
 })->field(FileInput::make('file')->label('CSV file')->required()->accept(['.csv'])),
 ```
 
-The handler gets a `Kabinet\Http\UploadedFile`: `name` (as the client sent it), `path` (the request's
-temporary copy), `size` and `extension()`.
+The handler, run at once or queued, gets the file's path on the `local` disk as a string; its extension is the
+one the client sent.
 
 | Method | What it does |
 | --- | --- |
 | `accept(['.csv', '.xlsx'])` | the browser's picker offers only these; the server refuses any other extension |
 | `maxSize(2097152)` | the largest file, in bytes; 10 MB by default. Only the server checks it |
 
-A queued standalone action can't use the request's copy: it is gone by the time the worker runs. The panel
-keeps the file on the disk under the run, and the handler gets its path on the `local` disk as a string. The
-run's job deletes the file once it is done.
+The file stays until `kabinet:prune-uploads` removes it, a day later at most.
 
 ## Downloads from actions
 

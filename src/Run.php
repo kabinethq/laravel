@@ -5,12 +5,9 @@ namespace Kabinet\Laravel;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Kabinet\Backend;
 use Kabinet\BulkResult;
-use Kabinet\Http\UploadedFile;
 use Kabinet\Run as CoreRun;
 
 /**
@@ -101,21 +98,6 @@ class Run extends Model implements CoreRun
         }
 
         return $data;
-    }
-
-    /**
-     * Keeps a file of the command for the worker, on the panel's disk: the request's temporary copy
-     * is gone by then. Its extension stays, as the type of an import is told by it. Returns its path.
-     */
-    public function upload(string $key, UploadedFile $file): string
-    {
-        return Storage::disk(self::DISK)->putFileAs($this->uploads(), new File($file->path), $key.'.'.strtolower($file->extension()));
-    }
-
-    /** Where `upload` keeps files; the run's job deletes them once it's done. */
-    public function uploads(): string
-    {
-        return "runs/{$this->id}/uploads";
     }
 
     private function outcomes(): Builder

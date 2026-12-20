@@ -3,10 +3,13 @@
 namespace Kabinet\Laravel\Tests\Fixtures;
 
 use Kabinet\Action;
+use Illuminate\Support\Facades\Storage;
+use Kabinet\Form\FileInput;
 use Kabinet\Form\FileUpload;
 use Kabinet\Form\Form;
 use Kabinet\Form\RichEditor;
 use Kabinet\Form\TextInput;
+use Kabinet\Laravel\Run;
 use Kabinet\Resource;
 use Kabinet\Table\SelectFilter;
 use Kabinet\Table\Table;
@@ -69,6 +72,9 @@ final class PostResource extends Resource
             Action::bulk('publish', fn (User $user, Post $post) => $post->update(['status' => 'published'])),
             Action::bulk('archive', fn (User $user, Post $post) => $post->update(['status' => 'archived']))->queued(),
             Action::bulk('review', fn (User $user, array $posts) => Post::whereKey(array_map(fn (Post $post) => $post->id, $posts))->update(['status' => 'reviewed']))->together(),
+            // The title from a text file: the handler reads the upload by its path on the panel's disk.
+            Action::record('retitle', fn (User $user, Post $post, array $values) => $post->update(['title' => Storage::disk(Run::DISK)->get($values['memo'])]))
+                ->field(FileInput::make('memo')->accept(['.txt'])->required()),
         ];
     }
 

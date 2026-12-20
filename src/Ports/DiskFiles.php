@@ -38,19 +38,19 @@ final class DiskFiles implements Files
         return new self($disk ?? Run::DISK);
     }
 
-    public function upload(UploadedFile $file, string $name, object $user, object $record, string $field): string
+    public function upload(UploadedFile $file, string $name, object $user, string $intent): string
     {
         $id = (string) Str::uuid();
         $path = self::uploads()->putFileAs("uploads/{$id}", new File($file->path), $name) ?: self::failed("uploads/{$id}/{$name}");
-        DB::table(self::UPLOADS)->insert([...self::owner($user, $record, $field), 'id' => $id, 'path' => $path, 'created_at' => now()]);
+        DB::table(self::UPLOADS)->insert([...self::owner($user, $intent), 'id' => $id, 'path' => $path, 'created_at' => now()]);
 
         return $id;
     }
 
     /** Locks the upload until the transaction ends, so two saves can't both take it. */
-    public function available(string $id, object $user, object $record, string $field): bool
+    public function available(string $id, object $user, string $intent): ?string
     {
-        return Str::isUuid($id) && DB::table(self::UPLOADS)->lockForUpdate()->where(['id' => $id, ...self::owner($user, $record, $field)])->exists();
+        return Str::isUuid($id) ? DB::table(self::UPLOADS)->lockForUpdate()->where(['id' => $id, ...self::owner($user, $intent)])->value('path') : null;
     }
 
     public function take(string $id, ?string $directory = null): string
@@ -141,14 +141,9 @@ final class DiskFiles implements Files
     }
 
     /** A new record's `record_id` is null: "a new record", any of them. */
-    private static function owner(object $user, object $record, string $field): array
+    private static function owner(object $user, string $intent): array
     {
-        return [
-            'user_id' => (string) $user->getAuthIdentifier(),
-            'model' => $record->getMorphClass(),
-            'record_id' => $record->exists ? (string) $record->getKey() : null,
-            'field' => $field,
-        ];
+        return ['user_id' => (string) $user->getAuthIdentifier(), 'intent' => $intent];
     }
 
     private function disk(): FilesystemAdapter

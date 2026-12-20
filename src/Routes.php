@@ -74,12 +74,7 @@ final class Routes
             self::handler('post', '/resources/{resource}/form/sync', 'syncNew');
             self::handler('post', '/resources/{resource}/records/{id}/form/sync', 'sync');
             // 30 uploads a minute per user: each is kept on disk until a save takes it or it is pruned.
-            Route::middleware(ThrottleRequests::class.':30,1')->group(function () {
-                self::handler('post', '/resources/{resource}/fields/{field}/uploads', 'uploadNew');
-                self::handler('post', '/resources/{resource}/records/{id}/fields/{field}/uploads', 'upload');
-                self::handler('post', '/resources/{resource}/fields/{field}/attachments', 'attachmentNew');
-                self::handler('post', '/resources/{resource}/records/{id}/fields/{field}/attachments', 'attachment');
-            });
+            Route::middleware(ThrottleRequests::class.':30,1')->group(fn () => self::handler('post', '/uploads', 'upload'));
             self::handler('get', '/resources/{resource}/records/{id}/files/{field}', 'recordFile');
             self::handler('get', '/resources/{resource}/records/{id}/relations/{relation}/options', 'relationOptions');
             self::handler('post', '/resources/{resource}/records/{id}/relations/{relation}/attach', 'attach');

@@ -83,8 +83,8 @@ final class RecordFieldsTest extends TestCase
     {
         $file = ['file' => UploadedFile::fake()->createWithContent('a.png', self::PNG)];
 
-        $this->post(self::URL."/records/{$this->slide->id}/fields/".rawurlencode('options->images->99->image/png').'/uploads', $file)->assertNotFound();
-        $this->post(self::URL.'/fields/'.rawurlencode(self::IMAGE).'/uploads', $file)->assertNotFound();
+        $this->post('/kabinet/uploads', ['resource' => 'slides', 'record' => $this->slide->id, 'field' => 'options->images->99->image/png', ...$file])->assertNotFound();
+        $this->post('/kabinet/uploads', ['resource' => 'slides', 'field' => self::IMAGE, ...$file])->assertNotFound();
         // A key that is no field of the record isn't written.
         $this->patchJson(self::URL."/records/{$this->slide->id}", ['values' => ['title' => 'New', 'options->images->99->image/png' => 'x']])->assertOk();
         $this->assertArrayNotHasKey('images', $this->slide->fresh()->options);
@@ -103,7 +103,7 @@ final class RecordFieldsTest extends TestCase
 
     private function upload(): string
     {
-        return $this->post(self::URL."/records/{$this->slide->id}/fields/".rawurlencode(self::IMAGE).'/uploads', ['file' => UploadedFile::fake()->createWithContent('a.png', self::PNG)])
+        return $this->post('/kabinet/uploads', ['resource' => 'slides', 'record' => $this->slide->id, 'field' => self::IMAGE, 'file' => UploadedFile::fake()->createWithContent('a.png', self::PNG)])
             ->assertCreated()->json('upload');
     }
 

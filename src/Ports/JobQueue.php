@@ -3,7 +3,6 @@
 namespace Kabinet\Laravel\Ports;
 
 use Kabinet\Action;
-use Kabinet\Http\UploadedFile;
 use Kabinet\Laravel\Run;
 use Kabinet\Laravel\RunAction;
 use Kabinet\Laravel\RunMatching;
@@ -35,11 +34,6 @@ final class JobQueue implements Queue
     public function standalone(Resource $resource, Action $action, object $user, string $query, array $values): string
     {
         $run = self::run($resource, $action, $user, 0);
-        foreach ($values as $key => $value) {
-            if ($value instanceof UploadedFile) {
-                $values[$key] = $run->upload($key, $value);
-            }
-        }
         dispatch(new RunStandalone($run->id, $action->getLabel(), $query, $values));
 
         return $run->id;

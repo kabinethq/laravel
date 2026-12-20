@@ -124,9 +124,9 @@ Each record tells the client which of its record actions this user may run on it
 ## Action forms
 
 When an action needs input, add fields with `field()`. They are the same fields as in the resource form,
-with the same rules and the same per-user `visible()` and `readonly()`. Two take a target: a select of the
-model's own relationship (`relationship()`) needs the record, so only a record action has it (pick with `to()`
-elsewhere), and a `FileInput` goes with a standalone action only. The panel refuses others at boot.
+with the same rules and the same per-user `visible()` and `readonly()`. A select of the model's own relationship
+(`relationship()`) needs the record, so only a record action has it (pick with `to()` elsewhere); the panel
+refuses others at boot. A `FileInput` goes with any action: see [Files in action forms](./files#files-in-action-forms).
 
 ```php
 Action::record('restock', function ($user, Product $product, array $values) {

@@ -594,13 +594,13 @@ refuses a WebP renamed to `.jpg`. `dimensions(maxWidth: 200, maxHeight: 200, rat
 
 ## FileInput
 
-A file for an action's form. The form is sent as multipart data and the handler gets the uploaded file; a
-queued action gets the path where the file was kept on the panel's disk. Don't use it in a resource form;
-use `FileUpload` there.
+A file for an action's form. The file is uploaded on its own first, and the handler, run at once or queued,
+gets its path on the panel's disk. Any action may have one. Don't use it in a resource form; use `FileUpload`
+there.
 
 ```php
 Action::standalone('import', function ($user, Builder $products, array $values) {
-    // $values['file'] is the uploaded file
+    // $values['file'] is the file's path on the panel's disk
 })->field(FileInput::make('file')->label('File')->required()->accept(['.csv', '.xlsx'])),
 ```
 

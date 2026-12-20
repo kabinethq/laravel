@@ -11,7 +11,7 @@ use Kabinet\Laravel\Tests\Fixtures\Post;
 use Kabinet\Laravel\Tests\Fixtures\PostResource;
 use Kabinet\Laravel\Tests\Fixtures\User;
 
-/** `DiskFiles`: an upload waits in `kabinet_uploads`, bound to one user, model, record and field, until a save takes it. */
+/** `DiskFiles`: an upload waits in `kabinet_uploads`, bound to one user and intent (the field of a record, or of a new one), until a save takes it. */
 final class FilesTest extends TestCase
 {
     private const INVALID = ['message' => 'The upload is not valid.', 'errors' => ['attachment' => ['The upload is not valid.']]];
@@ -35,14 +35,13 @@ final class FilesTest extends TestCase
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
     }
 
-    public function test_an_upload_is_bound_to_its_user_model_record_and_field(): void
+    public function test_an_upload_is_bound_to_its_user_and_intent(): void
     {
         $upload = $this->upload($this->alpha)->assertCreated()->assertJsonPath('name', 'notes.txt')->json('upload');
 
         $row = DB::table('kabinet_uploads')->where('id', $upload)->first();
-        $this->assertStringStartsWith('attachment#', $row->field);
-        $this->assertSame(['user_id' => (string) $this->ann->id, 'model' => Post::class, 'record_id' => (string) $this->alpha->id, 'field' => $row->field],
-            ['user_id' => $row->user_id, 'model' => $row->model, 'record_id' => $row->record_id, 'field' => $row->field]);
+        $this->assertSame((string) $this->ann->id, $row->user_id);
+        $this->assertSame(40, strlen($row->intent));
         Storage::disk(Run::DISK)->assertExists($row->path);
 
         // Another record of the same model doesn't take it.
@@ -53,8 +52,7 @@ final class FilesTest extends TestCase
     public function test_another_users_upload_is_not_valid(): void
     {
         $this->signIn($this->user('bob@example.test'));
-        $bobs = $this->post('/kabinet/resources/posts/fields/attachment/uploads', ['file' => UploadedFile::fake()->createWithContent('b.txt', 'b')])->assertCreated()->json('upload');
-        $this->assertNull(DB::table('kabinet_uploads')->where('id', $bobs)->value('record_id'));
+        $bobs = $this->post('/kabinet/uploads', ['resource' => 'posts', 'field' => 'attachment', 'file' => UploadedFile::fake()->createWithContent('b.txt', 'b')])->assertCreated()->json('upload');
 
         $this->signIn($this->ann);
         $this->postJson('/kabinet/resources/posts/records', ['values' => ['title' => 'New', 'status' => 'draft', 'attachment' => ['upload' => $bobs]]])
@@ -126,7 +124,7 @@ final class FilesTest extends TestCase
         PostResource::$attachmentDirectory = 'slides';
         PostResource::$attachmentHashed = true;
         $sent = UploadedFile::fake()->createWithContent('Знижка 50% #1.TXT', 'hello');
-        $upload = $this->post("/kabinet/resources/posts/records/{$this->alpha->id}/fields/attachment/uploads", ['file' => $sent])->assertCreated()->json('upload');
+        $upload = $this->post('/kabinet/uploads', ['resource' => 'posts', 'record' => $this->alpha->id, 'field' => 'attachment', 'file' => $sent])->assertCreated()->json('upload');
 
         $this->save($this->alpha, $upload)->assertOk();
 
@@ -247,9 +245,23 @@ final class FilesTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_an_action_takes_an_upload_made_for_its_own_field_only(): void
+    {
+        $url = "/kabinet/resources/posts/records/{$this->alpha->id}/actions/retitle";
+        $memo = fn (string $name, string $field = 'memo') => $this->post('/kabinet/uploads', ['resource' => 'posts', 'action' => 'retitle', 'field' => $field, 'file' => UploadedFile::fake()->createWithContent($name, 'Beta')]);
+
+        $memo('a.pdf')->assertUnprocessable();
+        $memo('a.txt', 'title')->assertNotFound();
+        // A form field's upload is no file for the action.
+        $this->postJson($url, ['values' => ['memo' => ['upload' => $this->upload($this->alpha)->json('upload')]]])->assertUnprocessable();
+
+        $this->postJson($url, ['values' => ['memo' => ['upload' => $memo('a.txt')->assertCreated()->json('upload')]]])->assertOk();
+        $this->assertSame('Beta', $this->alpha->fresh()->title);
+    }
+
     private function upload(Post $post): TestResponse
     {
-        return $this->post("/kabinet/resources/posts/records/{$post->id}/fields/attachment/uploads", ['file' => UploadedFile::fake()->createWithContent('notes.txt', 'hello')]);
+        return $this->post('/kabinet/uploads', ['resource' => 'posts', 'record' => $post->id, 'field' => 'attachment', 'file' => UploadedFile::fake()->createWithContent('notes.txt', 'hello')]);
     }
 
     private function save(Post $post, string $upload): TestResponse
@@ -263,15 +275,15 @@ final class FilesTest extends TestCase
         Storage::fake('pictures');
         $png = UploadedFile::fake()->createWithContent('My photo #1.PNG', "\x89PNG\r\n\x1A\n".str_repeat("\0", 32));
 
-        $url = $this->post("/kabinet/resources/posts/records/{$this->alpha->id}/fields/excerpt/attachments", ['file' => $png])->assertCreated()->json('url');
+        $url = $this->post('/kabinet/uploads', ['resource' => 'posts', 'record' => $this->alpha->id, 'field' => 'excerpt', 'file' => $png])->assertCreated()->json('url');
         $path = substr($url, strlen(Storage::disk('pictures')->url('')));
         $this->assertMatchesRegularExpression('#^articles/[0-9a-f]{32}\.png$#', $path);
         Storage::disk('pictures')->assertExists($path);
 
-        $this->post('/kabinet/resources/posts/fields/excerpt/attachments', ['file' => $png])->assertCreated();
-        $this->post('/kabinet/resources/posts/fields/excerpt/attachments', ['file' => UploadedFile::fake()->createWithContent('a.png', 'not a picture')])->assertUnprocessable();
-        $this->post('/kabinet/resources/posts/fields/excerpt/attachments', ['file' => UploadedFile::fake()->createWithContent('big.png', "\x89PNG\r\n\x1A\n".str_repeat("\0", 2048))])->assertUnprocessable();
-        $this->post('/kabinet/resources/posts/fields/title/attachments', ['file' => $png])->assertNotFound();
+        $this->post('/kabinet/uploads', ['resource' => 'posts', 'field' => 'excerpt', 'file' => $png])->assertCreated();
+        $this->post('/kabinet/uploads', ['resource' => 'posts', 'field' => 'excerpt', 'file' => UploadedFile::fake()->createWithContent('a.png', 'not a picture')])->assertUnprocessable();
+        $this->post('/kabinet/uploads', ['resource' => 'posts', 'field' => 'excerpt', 'file' => UploadedFile::fake()->createWithContent('big.png', "\x89PNG\r\n\x1A\n".str_repeat("\0", 2048))])->assertUnprocessable();
+        $this->post('/kabinet/uploads', ['resource' => 'posts', 'field' => 'title', 'file' => $png])->assertNotFound();
     }
 
     public function test_a_rich_editor_that_takes_pictures_says_so_and_keeps_img(): void
