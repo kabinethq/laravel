@@ -23,7 +23,7 @@ final class RunStandalone implements ShouldQueue
     public int $tries = 3;
 
     /** `query` narrows the records as the list's query string does; `values` are the form's, uploads as paths. */
-    public function __construct(public readonly string $run, public readonly string $label, public readonly string $query, public readonly array $values) {}
+    public function __construct(public readonly string $run, public readonly string $label, public readonly string $query, public readonly array $values, public readonly ?string $record = null) {}
 
     /**
      * The handler's writes and the report commit together, so a retried job either redoes all of it
@@ -39,14 +39,15 @@ final class RunStandalone implements ShouldQueue
         }
         $resource = $kabinet->get($run->resource, $user);
         $action = $resource->action($run->action, [Action::STANDALONE], $user);
+        $record = Action::formRecord($resource, $user, $this->record);
 
-        DB::transaction(function () use ($kabinet, $user, $resource, $action) {
+        DB::transaction(function () use ($kabinet, $user, $resource, $action, $record) {
             // Locked: a twin of this job waits here, then finds the report.
             $run = Run::lockForUpdate()->findOrFail($this->run);
             if ($run->report !== null) {
                 return;
             }
-            $result = $action->work($user, $resource->listed($user, $kabinet->within($resource, ListQuery::parse($this->query), $user)), $this->values, $run);
+            $result = $action->work($user, $resource->listed($user, $kabinet->within($resource, ListQuery::parse($this->query), $user)), $this->values, $run, $record);
             $run->forceFill(['total' => $result->total, 'report' => $result->jsonSerialize()])->save();
         });
 

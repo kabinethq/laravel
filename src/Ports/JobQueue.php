@@ -31,10 +31,10 @@ final class JobQueue implements Queue
     }
 
     /** The total is the handler's to count, in the worker. */
-    public function standalone(Resource $resource, Action $action, object $user, string $query, array $values): string
+    public function standalone(Resource $resource, Action $action, object $user, string $query, array $values, ?string $record = null): string
     {
         $run = self::run($resource, $action, $user, 0);
-        dispatch(new RunStandalone($run->id, $action->getLabel(), $query, $values));
+        dispatch(new RunStandalone($run->id, $action->getLabel(), $query, $values, $record));
 
         return $run->id;
     }

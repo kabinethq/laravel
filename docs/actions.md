@@ -207,14 +207,17 @@ the handler and puts the values it returns back into the form. It saves nothing:
 result and saves as usual, and the save validates it.
 
 ```php
-Action::form('summarize', fn ($user, array $values) => [
-    'summary' => Llm::summary($values['body'] ?? ''),
+Action::form('summarize', fn ($user, array $values, ?Post $post) => [
+    'summary' => Llm::summary($post?->body ?? $values['body'] ?? ''),
 ])
     ->label('Generate summary')
     ->queued(),
 ```
 
-`$values` are as the form sent them, not validated. Only keys that are fields of the form are filled.
+`$values` are as the form sent them, not validated. `$post` is the record an edit form edits, found in the
+user's scope and allowed `update` (else 404 / 403), and `null` in a new record's form: read from it what the
+form doesn't send, such as read-only fields and unchanged files, or hand its id to a service. Only keys that
+are fields of the form are filled.
 Who may run it: whoever may list the records, until `ability()` or `authorize()` asks for more.
 
 Queued, the handler runs in the worker and the form takes its values when the run is done; the button
