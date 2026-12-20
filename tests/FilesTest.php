@@ -27,6 +27,7 @@ final class FilesTest extends TestCase
         PostResource::$attachmentDisk = null;
         PostResource::$attachmentDirectory = null;
         PostResource::$attachmentHashed = false;
+        PostResource::$attachmentUrl = false;
         PostResource::$pictures = false;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
@@ -154,6 +155,28 @@ final class FilesTest extends TestCase
         }
 
         $this->upload($this->alpha)->assertStatus(429)->assertHeader('Retry-After');
+    }
+
+    public function test_a_field_may_keep_the_files_url_and_read_it_back(): void
+    {
+        PostResource::$attachmentDisk = 'cdn';
+        PostResource::$attachmentDirectory = 'authors';
+        PostResource::$attachmentUrl = true;
+        Storage::fake('cdn', ['url' => 'https://cdn.example.test/files']);
+
+        $this->save($this->alpha, $this->upload($this->alpha)->json('upload'))->assertOk()->assertJsonPath('values.attachment', 'notes.txt');
+        $url = $this->alpha->fresh()->attachment;
+        $this->assertStringStartsWith('https://cdn.example.test/files/authors/', $url);
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk()->assertStreamedContent('hello');
+
+        // A path from the site's root, as older rows keep it, is the same file.
+        $this->alpha->update(['attachment' => substr($url, strlen('https://cdn.example.test'))]);
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertOk();
+
+        $this->alpha->update(['attachment' => 'https://elsewhere.test/x.txt']);
+        $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertNotFound();
+        $this->save($this->alpha, $this->upload($this->alpha)->json('upload'))->assertOk();
+        $this->assertStringStartsWith('https://cdn.example.test/files/authors/', $this->alpha->fresh()->attachment);
     }
 
     private function upload(Post $post): TestResponse

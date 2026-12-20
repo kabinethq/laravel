@@ -34,6 +34,16 @@ final class ActionFormForRecordTest extends TestCase
         $this->assertSame('draft two', $post->fresh()->title);
     }
 
+    public function test_a_record_words_the_action_by_itself(): void
+    {
+        $ann = $this->signIn();
+        $post = Post::create(['title' => 'Plan', 'status' => 'draft', 'user_id' => $ann->id]);
+
+        $this->getJson(self::RECORDS."/{$post->id}")->assertOk()->assertJsonPath('can.labels', ['retitle' => 'Retitle draft']);
+        $action = collect($this->getJson('/kabinet/resources/linked_posts/schema')->json('actions'))->firstWhere('name', 'retitle');
+        $this->assertSame('Retitle', $action['label']);
+    }
+
     public function test_a_missing_record_or_action_is_not_found(): void
     {
         $this->signIn();

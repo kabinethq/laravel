@@ -144,6 +144,9 @@ Action::record('send_invoice', fn ($user, Order $order, array $values) => /* …
     ]),
 ```
 
+A record action may word its label by the record: `->label(fn (Letter $letter) => $letter->paused ? 'Resume' : 'Send')`.
+Rows and the view page show that label; the action's own, from its name, is used where no record is at hand.
+
 A rule that needs several fields goes on the action with `rule()`. It gets the values and, for a record action, the
 record (null otherwise); it returns errors keyed by field, and `:attribute` becomes the field's label:
 

@@ -36,6 +36,7 @@ final class LinkedPostResource extends Resource
     public function actions(): array
     {
         return [Action::record('retitle', fn (User $user, Post $post, array $values) => $post->update(['title' => $values['title']]))
+            ->label(fn (Post $post) => "Retitle {$post->status}")
             ->forRecord(fn (Post $post) => [Select::make('title')->options(fn () => ["{$post->status} one" => 'One', "{$post->status} two" => 'Two'])->required()])];
     }
 

@@ -29,6 +29,9 @@ final class PostResource extends Resource
     /** Whether the attachment is kept under a generated name, for a test to choose. */
     public static bool $attachmentHashed = false;
 
+    /** Whether the column keeps the attachment's URL (`storeUrl`), for a test to choose. */
+    public static bool $attachmentUrl = false;
+
     /** A rich editor that takes pictures (`RichEditor::attachments`), on the `pictures` disk. */
     public static bool $pictures = false;
 
@@ -71,6 +74,8 @@ final class PostResource extends Resource
     private static function attachment(): FileUpload
     {
         $field = FileUpload::make('attachment')->label('Attachment')->accept(['.txt'])->disk(fn (Post $post) => self::$attachmentDisk)->directory(self::$attachmentDirectory);
+
+        $field = self::$attachmentUrl ? $field->storeUrl() : $field;
 
         return self::$attachmentHashed ? $field->hashedName() : $field;
     }
