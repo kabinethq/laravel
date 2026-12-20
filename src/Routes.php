@@ -60,7 +60,8 @@ final class Routes
             self::handler('get', '/pages/{page}/schema', 'page');
             self::handler('post', '/pages/{page}/actions/{action}', 'pageAction');
             self::handler('get', '/pages/{page}/endpoints/{endpoint}', 'pageGet');
-            self::handler('post', '/pages/{page}/endpoints/{endpoint}', 'pagePost');
+            // A custom page's writes, a media library's uploads among them: 60 a minute per user, apart from `/uploads`.
+            Route::middleware(ThrottleRequests::class.':60,1,pages')->group(fn () => self::handler('post', '/pages/{page}/endpoints/{endpoint}', 'pagePost'));
             self::handler('get', '/metrics/{metric}', 'metric');
             self::handler('get', '/resources/{resource}/schema', 'schema');
             self::handler('get', '/resources/{resource}/records', 'index');
@@ -74,7 +75,7 @@ final class Routes
             self::handler('post', '/resources/{resource}/form/sync', 'syncNew');
             self::handler('post', '/resources/{resource}/records/{id}/form/sync', 'sync');
             // 30 uploads a minute per user: each is kept on disk until a save takes it or it is pruned.
-            Route::middleware(ThrottleRequests::class.':30,1')->group(fn () => self::handler('post', '/uploads', 'upload'));
+            Route::middleware(ThrottleRequests::class.':30,1,uploads')->group(fn () => self::handler('post', '/uploads', 'upload'));
             self::handler('get', '/resources/{resource}/records/{id}/files/{field}', 'recordFile');
             self::handler('get', '/resources/{resource}/records/{id}/relations/{relation}/options', 'relationOptions');
             self::handler('post', '/resources/{resource}/records/{id}/relations/{relation}/attach', 'attach');

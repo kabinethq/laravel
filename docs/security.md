@@ -87,7 +87,8 @@ Some things are open unless you say otherwise. A page is open to every panel use
 | A bulk command's `ids` | 1,000 (422 past it) |
 | A bulk command over all matching records, run in the request | 1,000 records (422 past it); queue the action for more |
 | A file or image field, an action's file input | 10 MB unless the field sets `maxSize()` |
-| Uploads | 30 a minute per user |
+| Uploads (`POST /kabinet/uploads`) | 30 a minute per user |
+| A custom page's `POST` endpoints | 60 a minute per user, counted apart from uploads |
 
 Uploads no save took, and finished queued runs with their files, are deleted after a day by `kabinet:prune-uploads`, which the package schedules daily.
 Run Laravel's scheduler (`php artisan schedule:work`, or `schedule:run` from cron) so it runs. See
