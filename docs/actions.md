@@ -200,6 +200,26 @@ after the run started (`kabinet:prune-uploads`).
 Record actions can't be queued; `queued()` on one throws a `LogicException`.
 :::
 
+## Form actions
+
+`Action::form()` puts a button into the record form, new or edited. It hands the form's unsaved values to
+the handler and puts the values it returns back into the form. It saves nothing: the user reviews the
+result and saves as usual, and the save validates it.
+
+```php
+Action::form('summarize', fn ($user, array $values) => [
+    'summary' => Llm::summary($values['body'] ?? ''),
+])
+    ->label('Generate summary')
+    ->queued(),
+```
+
+`$values` are as the form sent them, not validated. Only keys that are fields of the form are filled.
+Who may run it: whoever may list the records, until `ability()` or `authorize()` asks for more.
+
+Queued, the handler runs in the worker and the form takes its values when the run is done; the button
+waits meanwhile. A finished form run sends no notification: its result is in the form.
+
 ## Effects
 
 An action can tell the UI what to do next by returning a `Kabinet\Effect`. Without one, the UI just shows

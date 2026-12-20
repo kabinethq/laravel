@@ -94,9 +94,10 @@ final class RunAction implements ShouldQueue
     }
 
     /** Closes the run as done; `RunStandalone` closes its runs here too. */
-    public static function complete(string $id, string $label): void
+    /** `tell`: false for a run whose result shows where it was started (a form action's values), not in a notification. */
+    public static function complete(string $id, string $label, bool $tell = true): void
     {
-        self::close($id, Run::COMPLETED, function (Run $run) use ($label) {
+        self::close($id, Run::COMPLETED, ! $tell ? null : function (Run $run) use ($label) {
             $status = $run->result()->failed === 0 ? Notification::SUCCESS : Notification::WARNING;
 
             return new Notification("{$label} finished", self::counts($run), $status);

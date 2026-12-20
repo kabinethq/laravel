@@ -50,7 +50,7 @@ final class RunStandalone implements ShouldQueue
             $run->forceFill(['total' => $result->total, 'report' => $result->jsonSerialize()])->save();
         });
 
-        RunAction::complete($run->id, $this->label);
+        RunAction::complete($run->id, $this->label, tell: ! $action->fillsForm());
     }
 
     /** The last try broke: the run is closed as failed, as a bulk run's batch does. */
