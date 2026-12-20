@@ -31,7 +31,7 @@ final class SearchedPostResource extends Resource
             ->columns([TextColumn::make('title'), TextColumn::make('author')->computed(fn (Post $post) => $post->user->name)])
             ->filters([
                 TextFilter::make('status'),
-                TextFilter::make('author')->query(fn (Builder $posts, string $name) => $posts->whereHas('user', fn (Builder $users) => $users->where('name', $name))),
+                TextFilter::make('author')->display(fn (string $name) => "by {$name}")->query(fn (Builder $posts, string $name) => $posts->whereHas('user', fn (Builder $users) => $users->where('name', $name))),
             ])
             ->search(fn (Builder $posts, string $term) => $posts->where('title', $term)->orWhere('status', $term))
             ->query(function (Builder $posts, array $filters) {

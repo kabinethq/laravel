@@ -409,6 +409,14 @@ TextFilter::make('query')->label('Query')->component('acme/Query', ['fields' => 
     ->query(fn (Builder $orders, string $query) => QueryBuilder::apply($orders, json_decode($query, true))),
 ```
 
+The chip above the table shows a filter's value, or its start when long. `display()` words it on the server
+instead, such as a saved query's name for its key; it gets the value as sent, and null leaves the chip as is:
+
+```php
+TextFilter::make('query')->component('acme/Query')
+    ->display(fn (string $id) => SavedQuery::find($id)?->name),
+```
+
 ### TrashedFilter
 
 For a model with Eloquent's `SoftDeletes`. Without it, a list shows live records only.

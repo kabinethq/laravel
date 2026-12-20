@@ -35,6 +35,10 @@ final class TableQueriesTest extends TestCase
         $this->assertSame(['Alpha', 'Beta', 'Draft notes'], $titles('filter[author]='.urlencode($ann->name)));
         $this->assertSame([], $titles('filter[author]=Nobody'));
 
+        // A filter with `display` words its chip; others and blank values are the client's.
+        $this->assertSame(['author' => 'by Nobody'], $this->getJson('/kabinet/resources/searched_posts/records?filter[author]=Nobody&filter[status]=published')->json('chips'));
+        $this->assertArrayNotHasKey('chips', $this->getJson('/kabinet/resources/searched_posts/records?filter[author]=')->json());
+
         // The query hook saw the filters and eager loaded what the computed column reads.
         $authors = $this->getJson('/kabinet/resources/searched_posts/records?filter[status]=published')->json('data.*.values.author');
         $this->assertSame([$ann->name, $ann->name], $authors);
