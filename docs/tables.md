@@ -297,7 +297,7 @@ SelectFilter::make('category_id')->relationship('category', 'name')->label('Cate
 
 | Method | Effect |
 | --- | --- |
-| `options(array\|string $options)` | `value => label` pairs, a list of option arrays, or a backed enum class that implements `HasLabel` |
+| `options(array\|string\|Closure $options)` | `value => label` pairs, a list of option arrays, a backed enum class that implements `HasLabel`, or a closure that returns any of these, called on each request that needs the options |
 | `relationship(string $relationship, string $title)` | the options are the related records the user may see, shown by `title` |
 
 With fixed options, the list is the allowlist: any other value is a `422`. An option array may carry

@@ -280,7 +280,8 @@ Select::make('size')->label('Size')->options(['s' => 'Small', 'm' => 'Medium', '
 
 | Method | What it does |
 | --- | --- |
-| `options(array\|string $options)` | The choices: a backed enum class, a `value => label` array, or a list of `['value' => …, 'label' => …]` options. |
+| `options(array\|string\|Closure $options)` | The choices: a backed enum class, a `value => label` array, or a list of `['value' => …, 'label' => …]` options. A closure returns any of these and is called on each request that needs the options, for options from the database: `fn () => Gift::query()->pluck('name', 'id')->all()`. |
+| `keepCurrent()` | A saved record's value stays valid though it is no longer an option, such as a gift since deleted: the record saves with it unchanged, and the form shows the value as it is. |
 
 An enum must be a backed enum that implements `Kabinet\HasLabel`. Its `label()` is what people read; its
 value is what the client sends and the column stores:
