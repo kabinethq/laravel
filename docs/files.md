@@ -42,6 +42,7 @@ Schema::table('products', function (Blueprint $table) {
 | `hashedName()` | keeps new files under a generated name. See [File names](#file-names) |
 | `storeUrl()` | the column keeps the file's URL on its disk (`Storage::disk()->url($path)`), not its path, as older tables do. A stored URL, or a path from the site's root, under the disk's URL opens as that file; any other shows by name only, with no preview, and is never deleted |
 | `keepFiles()` | its files stay on the disk when a new one replaces them or the record is deleted for good: for a file other rows name too, such as a copied record's |
+| `fromMedia()` | also takes a file already on its disk, picked in the panel's file picker. See [Picking a file already on the disk](#picking-a-file-already-on-the-disk) |
 | `dimensions(maxWidth: 200, maxHeight: 200, ratio: 1)` | `ImageUpload` only: the image's largest size (`minWidth`, `minHeight`: its smallest) and its width over height, or with `width` and `height` its exact size. See [Images](#images) |
 
 The field takes the same per-user `visible()` and `readonly()` as any other field. A user who can't see the
@@ -100,6 +101,20 @@ public function infolist(): Infolist
 
 The entry loads the file from the form's file field with the same key, so the form needs that field.
 `display()`, `computed()` and `component()` throw on a file entry.
+
+### Picking a file already on the disk
+
+With `fromMedia()` the field gets a "From the library" button next to "Choose file", shown when a plugin brings
+the panel a file picker (such as a media library). The column then keeps the picked file's path, and the file is
+shared: the field never deletes it, as with `keepFiles()`.
+
+```php
+ImageUpload::make('picture')->disk('public')->directory('news')->fromMedia(),
+```
+
+The save sends the picked file's URL (`{ "url": "…" }`). The server takes it only if the URL is under the field's
+disk URL (so the field's disk must serve files, such as `public`), the file is there, no part of its path is `..`,
+and its extension is one `accept()` names. Anything else is the same 422 as an upload that isn't there.
 
 ## How an upload works
 

@@ -72,6 +72,8 @@ Every field has these methods.
 | `helperText(string $text)` | A hint shown under the field, such as a file's format. Keep it out of the label. |
 | `hint(string $title, Closure $html)` | A "?" by the field that opens `title` with the HTML `fn () => string` gives, such as a template your managers edit. Worked out each time the form is sent; shown as a document of its own that runs no script. |
 | `fullWidth()` | Takes the form's whole width, not the column the other fields share: a rich text editor. |
+| `tab(string $label)` | Shows the field on the form's tab `$label`. See [Tabs](#tabs). |
+| `virtual()` | Never saved: a field that only steers others through `dependsOn` or `visibleWhen`. See [Fields that aren't saved](#fields-that-aren-t-saved). |
 | `required()` | The value must be present and not blank. See [Validation](#validation). |
 | `rule(Closure\|Rule $rule)` | A check of your own, after the built-in ones. Checked on the server only. See [Your own rules](#your-own-rules). |
 | `unique(?string $model = null, array $where = [])` | No other row may hold this value; with `$where`, among rows sharing those fields' values. Checked on the server only. See [Unique](#unique). |
@@ -88,6 +90,35 @@ Every field has these methods.
 Without `label()` a field is labelled from its key: `unit_price` becomes "Unit price". Set a label for anything
 people should read differently, such as "SKU".
 
+### Tabs
+
+A long form splits into tabs with one Save. `Tab::make` puts its fields on one tab; fields outside any tab show
+above the tabs. Tabs come in the order their first field does.
+
+```php
+use Kabinet\Form\Tab;
+
+Form::make([
+    TextInput::make('title')->required(),
+    ...Tab::make('Main', [RelationshipSelect::make('category_id')->relationship('category', 'name'), DatePicker::make('published_on')]),
+    ...Tab::make('Text', [RichEditor::make('body')->fullWidth()]),
+]),
+```
+
+A save that fails opens the first tab with an error, unless the open one has one too, and marks every tab that has
+one. `->tab('Main')` on a field does the same as `Tab::make` for one field. Action forms take tabs too.
+
+### Fields that aren't saved
+
+`virtual()` keeps a field out of every save: it steers other fields and nothing more. Its value comes from
+`value()`; what the user picks still goes through the field's own rules, and `dependsOn` and `visibleWhen` read it.
+
+```php
+Select::make('info_block_type')->options(InfoBlockType::class)
+    ->virtual()->value(fn (Content $content) => $content->infoBlock?->type_id),
+RelationshipSelect::make('info_block_id')->relationship('infoBlock', 'name')->dependsOn(['info_block_type' => 'type_id']),
+```
+
 ## TextInput
 
 Text: one line, or several with `multiline()`. The value must be a JSON string.
@@ -102,6 +133,7 @@ TextInput::make('notes')->label('Notes')->multiline(),
 | `minLength(int $min)` | At least `$min` characters, counted as multibyte characters. Also requires a string. |
 | `maxLength(int $max)` | At most `$max` characters, counted as multibyte characters. Also requires a string. |
 | `multiline(int $rows = 4)` | A textarea of `$rows` lines; the text keeps its line breaks. |
+| `showCount()` | Shows how many characters the value has, of how many with `maxLength()`. `MarkdownEditor` and `RichEditor` have it too; a rich editor counts its text, markup left out. |
 
 ## MarkdownEditor
 
@@ -515,7 +547,8 @@ Repeater::make('contacts')->label('Contacts')->fields([
 | `maxItems(int $max)` | At most `$max` rows. |
 | `inline()` | A row's fields on one line, their labels once above the rows; stacked again on a phone. |
 
-A row field must be a `TextInput`, `MarkdownEditor`, `NumberInput`, `DatePicker`, `DateTimePicker`, `Select`
+A row field must be a `TextInput`, `MarkdownEditor`, `RichEditor` (without `attachments()`; its markup is cleaned
+as anywhere else), `NumberInput`, `DatePicker`, `DateTimePicker`, `Select`
 or `Toggle`, with none of `visible`, `readonly`, `unique`, `sync`, `default`, `dependsOn` or `visibleWhen`.
 Anything else throws at boot. A date in a row keeps the protocol's format in the JSON: a day as `YYYY-MM-DD`,
 a moment in UTC.
@@ -537,6 +570,7 @@ FileUpload::make('spec_sheet')->label('Spec sheet')->accept(['.pdf', '.txt'])->m
 | `accept(array $extensions)` | The extensions it takes, such as `['.pdf']`, compared without case. |
 | `maxSize(int $bytes)` | The largest file, in bytes. `FileUpload::MAX_SIZE` (10 MB) by default. |
 | `disk(string\|Closure $disk)`, `directory(string $directory)` | Where its files are kept: the disk (the panel's by default) and the folder on it. See [Files](./files#storage). |
+| `fromMedia()` | Also takes a file already on its disk, picked in the panel's file picker (a plugin's media library). See [Files](./files#picking-a-file-already-on-the-disk). |
 
 `accept()` is required: a `FileUpload` without it fails `validate()` when the app boots.
 

@@ -35,6 +35,9 @@ final class PostResource extends Resource
     /** Whether the attachment's files stay on the disk (`keepFiles`), for a test to choose. */
     public static bool $attachmentKept = false;
 
+    /** Whether the attachment also takes a picked file (`fromMedia`), for a test to choose. */
+    public static bool $attachmentFromMedia = false;
+
     /** A rich editor that takes pictures (`RichEditor::attachments`), on the `pictures` disk. */
     public static bool $pictures = false;
 
@@ -80,6 +83,7 @@ final class PostResource extends Resource
 
         $field = self::$attachmentUrl ? $field->storeUrl() : $field;
         $field = self::$attachmentKept ? $field->keepFiles() : $field;
+        $field = self::$attachmentFromMedia ? $field->fromMedia() : $field;
 
         return self::$attachmentHashed ? $field->hashedName() : $field;
     }

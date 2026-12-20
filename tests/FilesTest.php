@@ -29,6 +29,7 @@ final class FilesTest extends TestCase
         PostResource::$attachmentHashed = false;
         PostResource::$attachmentUrl = false;
         PostResource::$attachmentKept = false;
+        PostResource::$attachmentFromMedia = false;
         PostResource::$pictures = false;
         $this->ann = $this->signIn();
         $this->alpha = Post::create(['title' => 'Alpha', 'status' => 'draft', 'user_id' => $this->ann->id]);
@@ -192,6 +193,36 @@ final class FilesTest extends TestCase
         $this->get("/kabinet/resources/posts/records/{$this->alpha->id}/files/attachment")->assertNotFound();
         $this->save($this->alpha, $this->upload($this->alpha)->json('upload'))->assertOk();
         $this->assertStringStartsWith('https://cdn.example.test/files/authors/', $this->alpha->fresh()->attachment);
+    }
+
+    public function test_a_field_from_media_takes_a_file_already_on_its_disk_and_never_deletes_it(): void
+    {
+        PostResource::$attachmentFromMedia = true;
+        Storage::fake(Run::DISK, ['url' => 'https://cdn.example.test/files']);
+        Storage::disk(Run::DISK)->put('library/shared.txt', 'shared');
+        $pick = fn (string $url) => $this->patchJson("/kabinet/resources/posts/records/{$this->alpha->id}", ['values' => ['attachment' => ['url' => $url]]]);
+
+        $pick('https://cdn.example.test/files/library/shared.txt')->assertOk()->assertJsonPath('values.attachment', 'shared.txt');
+        $this->assertSame('library/shared.txt', $this->alpha->fresh()->attachment);
+
+        foreach (['https://cdn.example.test/files/library/missing.txt', 'https://elsewhere.test/library/shared.txt',
+            'https://cdn.example.test/files/library/../library/shared.txt'] as $url) {
+            $pick($url)->assertUnprocessable();
+        }
+        Storage::disk(Run::DISK)->put('library/run.php', '<?php');
+        $pick('https://cdn.example.test/files/library/run.php')->assertUnprocessable();
+
+        // Replaced, the shared file stays.
+        $this->save($this->alpha, $this->upload($this->alpha)->json('upload'))->assertOk();
+        Storage::disk(Run::DISK)->assertExists('library/shared.txt');
+    }
+
+    public function test_a_field_takes_a_picked_file_only_from_media(): void
+    {
+        Storage::disk(Run::DISK)->put('library/shared.txt', 'shared');
+
+        $this->patchJson("/kabinet/resources/posts/records/{$this->alpha->id}", ['values' => ['attachment' => ['url' => Storage::disk(Run::DISK)->url('library/shared.txt')]]])
+            ->assertUnprocessable();
     }
 
     private function upload(Post $post): TestResponse
