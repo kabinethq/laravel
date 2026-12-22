@@ -77,7 +77,7 @@ $this->app->singleton(Kabinet::class, fn () => (new Kabinet)
 - `discover()` registers every resource and page class in `app/Kabinet`. To control the order, list them with
   `->resource(...)` and `->page(...)` instead. `SORT` sets the menu order either way.
 - `validate()` checks every page and action name when the app boots, so a typo fails at startup instead of on a
-  request.
+  request. A plugin may add its own resources after it; the panel checks those before it serves them.
 
 Make your first resource:
 
